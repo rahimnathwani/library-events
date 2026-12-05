@@ -28,7 +28,7 @@ import (
 
 func main() {
 	out := flag.String("out", "public/data", "output directory")
-	prevBase := flag.String("prev", envOr("PREV_BASE", "https://library-events.ocaho.com/data/"),
+	prevBase := flag.String("prev", envOr("PREV_BASE", "https://events.ocaho.com/data/"),
 		"URL of the published data dir, read when -out has no previous file (CI starts empty)")
 	only := flag.String("only", "", "comma-separated system ids to scrape (default all)")
 	days := flag.Int("days", 60, "how many days ahead to keep")

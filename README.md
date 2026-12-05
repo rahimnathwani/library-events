@@ -106,7 +106,7 @@ go test ./... && node --test test/*.test.mjs
 
 1. `vercel link --scope rahim-nathwanis-projects --project library-events`
 2. Repo variables `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (from `.vercel/project.json`) and secret `VERCEL_TOKEN` (vercel.com/account/tokens).
-3. Domain: `vercel domains add library-events.ocaho.com`, then a DNS-only CNAME at Cloudflare as Vercel instructs.
+3. Domain: `vercel domains add events.ocaho.com`, then a DNS-only CNAME at Cloudflare as Vercel instructs.
 
 Self-hosted alternative: the output is static files, so `go run ./cmd/scrape` from cron plus any static server (Caddy, nginx) behind the `vercel.json` headers works the same.
 

@@ -36,7 +36,7 @@ jobs:
       - name: Scrape
         # Previous data comes from the live site, so SFPL descriptions are
         # reused and a system that fails keeps its last good copy.
-        run: go run ./cmd/scrape -prev "https://library-events.ocaho.com/data/" -only "${{ inputs.only }}"
+        run: go run ./cmd/scrape -prev "https://events.ocaho.com/data/" -only "${{ inputs.only }}"
       - name: Summary
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"

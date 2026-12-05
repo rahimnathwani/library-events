@@ -45,7 +45,7 @@ type System struct {
 // An honest, descriptive UA. Several library sites sit behind Akamai, which
 // 403s a Chrome UA whose TLS fingerprint isn't Chrome's, while CivicPlus 404s
 // and LibCal 429s Go's default "Go-http-client". This one passes everywhere.
-const userAgent = "bayarea-library-events/0.1 (+https://library-events.ocaho.com)"
+const userAgent = "bayarea-library-events/0.1 (+https://events.ocaho.com)"
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}
 

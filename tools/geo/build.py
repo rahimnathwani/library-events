@@ -42,7 +42,7 @@ OT = "https://data.opentimes.org"
 TIMES_URL = f"{OT}/times/version=0.0.1/mode=car/year=2024/geography=tract/state=06/times-0.0.1-car-2024-tract-06-0.parquet"
 POINTS_URL = f"{OT}/points/version=0.0.1/mode=car/year=2024/geography=tract/state=06/points-0.0.1-car-2024-tract-06-0.parquet"
 ZCTA_URL = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_zcta_national.zip"
-UA = "bayarea-library-events/0.1 (+https://library-events.ocaho.com)"
+UA = "bayarea-library-events/0.1 (+https://events.ocaho.com)"
 
 
 def fetch(url: str, dest: Path) -> Path:
