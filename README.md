@@ -1,6 +1,6 @@
 # Bay Area Library Events
 
-Upcoming public library events across the SF Bay Area in one searchable, mobile-friendly list. Successor to [sfpl-events-web](../sfpl-events-web) (SFPL only) and [smcl-events-web](../smcl-events-web) (San Mateo County only), with the same UX plus full-text search.
+Upcoming public library events across the SF Bay Area in one searchable, mobile-friendly list. Successor to sfpl-events (SFPL only) and smcl-events (San Mateo County only), with the same UX plus full-text search.
 
 ## Coverage
 
@@ -93,4 +93,4 @@ Self-hosted alternative: the output is static files, so `go run ./cmd/scrape` fr
 ## Costs
 
 - **Vercel**: free tier; static files only.
-- **GitHub Actions**: about 2–3 min per run, 8 runs a day, so about 700 of the private-repo free tier's 2,000 min a month. Making the repo public removes the limit.
+- **GitHub Actions**: free and unmetered on a public repo with standard runners (about 2–4 min per run, 8 runs a day). GitHub disables schedules in public repos after 60 days without activity, so the `keepalive` job re-enables the workflow through the API on every scheduled run.

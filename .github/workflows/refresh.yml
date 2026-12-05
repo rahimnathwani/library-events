@@ -48,3 +48,17 @@ jobs:
           PY
       - name: Deploy
         run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
+
+  # GitHub disables scheduled workflows in a public repo after 60 days with
+  # no repository activity, and this workflow deploys without committing.
+  # Re-enabling it through the API resets that timer (no dummy commits).
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/refresh.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
