@@ -1,0 +1,50 @@
+name: Refresh and deploy
+
+# Scrapes every library system and deploys the static site to Vercel.
+# This is the only deploy path: the Vercel project is deliberately NOT
+# connected to Git, because a Git-triggered build would ship without data.
+on:
+  schedule:
+    - cron: "17 */3 * * *" # every 3 hours (UTC)
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Comma-separated system ids to rescrape (blank = all)"
+        required: false
+  push:
+    branches: [main]
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Scrape
+        # Previous data comes from the live site, so SFPL descriptions are
+        # reused and a system that fails keeps its last good copy.
+        run: go run ./cmd/scrape -prev "https://library-events.ocaho.com/data/" -only "${{ inputs.only }}"
+      - name: Summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          idx = json.load(open("public/data/index.json"))
+          print("| System | Events | Status |\n|---|---:|---|")
+          for s in idx["systems"]:
+              print(f"| {s['name']} | {s['count']} | {'⚠️ ' + s['error'] if s.get('error') else 'ok'} |")
+          PY
+      - name: Deploy
+        run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"

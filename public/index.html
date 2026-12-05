@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Upcoming public library events across the San Francisco Bay Area, searchable and filtered to the branches you care about.">
+<title>Bay Area Library Events</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Library Events">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="search.js">
+<link rel="preload" href="/data/index.json" as="fetch" crossorigin="anonymous">
+</head>
+<body>
+
+<div id="app">
+  <header class="topbar" id="topbar">
+    <div class="topbar__title">
+      <h1>Library Events</h1>
+      <div class="topbar__status" id="status">
+        <span id="statusText"></span>
+        <button class="linkbtn" id="statusRetry" type="button" hidden>Retry</button>
+      </div>
+    </div>
+    <div class="topbar__actions">
+      <button class="iconbtn" id="refreshBtn" type="button" aria-label="Check for new events" title="Check for new events">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button class="iconbtn" id="settingsBtn" type="button" aria-label="Choose libraries" title="Choose libraries">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="search">
+      <svg class="search__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input class="search__input" id="search" type="search" placeholder="Search titles, descriptions, libraries" aria-label="Search events" aria-describedby="searchHelp" autocomplete="off" enterkeyhint="search" spellcheck="false">
+      <span class="sr-only" id="searchHelp">All words must match. Use quotes for a phrase and a minus sign to exclude a word.</span>
+    </div>
+
+    <div class="controls__row">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Event lists">
+        <button class="tab is-active" id="tabUpcoming" type="button" role="tab" aria-selected="true" aria-controls="list">Upcoming</button>
+        <button class="tab" id="tabArchived" type="button" role="tab" aria-selected="false" aria-controls="list" tabindex="-1">Archived <span class="tab__count" id="archCount"></span></button>
+      </div>
+      <div class="seg" id="audience" role="group" aria-label="Audience"></div>
+    </div>
+
+    <div class="pills" id="pills" role="group" aria-label="Filter by category"></div>
+  </div>
+
+  <main id="list" class="list" role="tabpanel" aria-labelledby="tabUpcoming"></main>
+</div>
+
+<!-- Detail bottom sheet -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet__backdrop" id="sheetBackdrop"></div>
+  <section class="sheet__panel" id="sheetPanel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+    <div class="sheet__grip" id="sheetGrip">
+      <div class="sheet__handle" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <div class="sheet__heading">
+          <div class="sheet__eyebrow" id="sheetEyebrow" hidden></div>
+          <h2 id="sheetTitle"></h2>
+        </div>
+        <button class="iconbtn" id="sheetClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="sheet__body">
+      <div class="sheet__desc" id="sheetDesc"></div>
+      <h3 class="sheet__sub" id="sheetDatesLabel">Dates</h3>
+      <ul class="sheet__instances" id="sheetInstances" aria-labelledby="sheetDatesLabel"></ul>
+    </div>
+    <div class="sheet__foot">
+      <button class="btn btn--ghost" id="sheetArchive" type="button"></button>
+    </div>
+  </section>
+</div>
+
+<!-- Libraries picker -->
+<div class="settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1" hidden>
+  <header class="topbar">
+    <div class="topbar__title"><h1 id="settingsTitle">Libraries</h1><span class="topbar__status" id="settingsCount"></span></div>
+    <div class="topbar__actions">
+      <button class="btn btn--primary" id="settingsDone" type="button">Done</button>
+    </div>
+  </header>
+  <div class="settings__tools">
+    <div class="search">
+      <svg class="search__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input class="search__input" id="settingsSearch" type="search" placeholder="Find a library or city" aria-label="Find a library or city" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="settings__quick">
+      <button class="btn btn--ghost btn--sm" id="selectAll" type="button">Select shown</button>
+      <button class="btn btn--ghost btn--sm" id="selectNone" type="button">Clear shown</button>
+    </div>
+  </div>
+  <ul class="settings__list" id="settingsList"></ul>
+  <p class="settings__empty" id="settingsEmpty" hidden>No libraries match.</p>
+  <p class="settings__note">Events are collected from each library’s website every few hours. Only the libraries you pick are downloaded; search can still reach the rest.</p>
+</div>
+
+<div class="snackhost" role="status" aria-live="polite">
+  <div class="snackbar" id="snackbar" hidden>
+    <span id="snackbarText"></span>
+    <button class="snackbar__action" id="snackbarAction" type="button"></button>
+  </div>
+</div>
+
+<div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
