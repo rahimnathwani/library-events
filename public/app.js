@@ -1,4 +1,5 @@
 import { normalize, parseQuery, matches, snippet, highlightAll, pieces } from "./search.js";
+import { REACHES, DEFAULT_REACH, OUTSIDE_KM, reachDef, km, nearestTract, nearbyBranches, minutesFor, within, distanceText } from "./near.js";
 
 // ---------- storage ----------
 
@@ -7,6 +8,9 @@ const LS_ARCHIVED = "le.archived"; // { [title]: true }
 const LS_CATS_OFF = "le.catsOff"; // [categoryKey]
 const LS_AUD = "le.aud"; // "", "kids", "teens", "adults"
 const LS_HINT = "le.hintSeen";
+const LS_SCOPE = "le.scope"; // "mine" | "near"
+const LS_REACH = "le.reach"; // a REACHES key
+const LS_ORIGIN = "le.origin"; // { kind: "here" | "zip", zip?, lat, lng, at } (stays on the device)
 const DATA_CACHE = "le-data-v1"; // Cache API: last copy of each system file
 
 // First visit: San Francisco and San Mateo (county and city).
@@ -51,6 +55,14 @@ const state = {
   loading: new Set(), // system ids being fetched
   failed: new Set(), // system ids whose fetch failed this session
   limit: PAGE,
+  scope: loadJSON(LS_SCOPE, "mine") === "near" ? "near" : "mine",
+  reach: reachDef(loadJSON(LS_REACH, DEFAULT_REACH)).key,
+  origin: loadJSON(LS_ORIGIN, null),
+  originOpen: false, // the "where are you" panel
+  nearby: null, // Map branch key -> { walk, drive, km }, for the current origin
+  nearStatus: "idle", // idle | locating | loading | ready | outside | denied | error
+  nearMsg: "",
+  nearestKm: null, // when outside the area: distance to the closest library
 };
 
 function persistPrefs() {
@@ -58,6 +70,9 @@ function persistPrefs() {
   saveJSON(LS_ARCHIVED, state.archived);
   saveJSON(LS_CATS_OFF, [...state.catsOff]);
   saveJSON(LS_AUD, state.aud);
+  saveJSON(LS_SCOPE, state.scope);
+  saveJSON(LS_REACH, state.reach);
+  saveJSON(LS_ORIGIN, state.origin);
 }
 
 const branchKey = (sys, branch) => `${sys}:${branch}`;
@@ -67,10 +82,22 @@ function selectedSystems() {
   return new Set([...state.selected].map(systemOf));
 }
 
+// Branch keys in view: the saved selection, or what's within reach in Nearby.
+function scopeKeys() {
+  if (state.scope !== "near") return state.selected;
+  if (!state.nearby) return new Set();
+  const r = reachDef(state.reach);
+  const keys = new Set();
+  for (const [k, info] of state.nearby) if (within(info, r)) keys.add(k);
+  return keys;
+}
+
+const systemsOf = (keys) => new Set([...keys].map(systemOf));
+
 // Systems whose events are needed for the current view.
 function wantedSystems() {
   if (state.everywhere && state.query.trim()) return new Set(state.index?.systems.map((s) => s.id) ?? []);
-  return selectedSystems();
+  return systemsOf(scopeKeys());
 }
 
 // ---------- data ----------
@@ -214,13 +241,17 @@ function buildModel() {
   const everywhere = searching && state.everywhere;
   const byTitle = new Map();
   let matchedOutside = 0;
+  const keys = scopeKeys();
+  const scopeSys = systemsOf(keys);
+  const near = state.scope === "near" && state.nearby;
+  const reach = reachDef(state.reach);
 
   for (const [id, sys] of state.systems) {
-    const inScope = everywhere || selectedSystems().has(id);
+    const inScope = everywhere || scopeSys.has(id);
     if (!inScope) continue;
     for (const e of sys.events) {
       if (e.endMs < now) continue;
-      if (!everywhere && !state.selected.has(e.key)) continue;
+      if (!everywhere && !keys.has(e.key)) continue;
       if (searching && !matches(e.hay, q)) continue;
       if (state.aud && e.aud && !e.aud.includes(state.aud)) continue;
       let g = byTitle.get(e.title);
@@ -239,6 +270,16 @@ function buildModel() {
     g.status = g.instances.every((i) => i.status === "cancelled") ? "cancelled" : g.instances.every((i) => i.status) ? "full" : "";
     g.live = g.next <= now;
     g.places = [...new Map(g.instances.map((i) => [i.key, i])).values()];
+    if (near) {
+      // Closest place first, and the group's distance is its closest place's.
+      const mins = (p) => {
+        const info = state.nearby.get(p.key);
+        return info ? minutesFor(info, reach) ?? Infinity : Infinity;
+      };
+      g.places.sort((a, b) => mins(a) - mins(b));
+      const info = state.nearby.get(g.places[0].key);
+      g.dist = info && mins(g.places[0]) !== Infinity ? distanceText(info, reach) : "";
+    }
     g.systems = new Set(g.instances.map((i) => i.sys));
     groups.push(g);
   }
@@ -253,7 +294,7 @@ function buildModel() {
   const shown = (list) => list.filter((g) => !state.catsOff.has(g.cat));
   const visible = shown(inTab);
 
-  if (searching && !everywhere) matchedOutside = countOutside(q, now);
+  if (searching && !everywhere) matchedOutside = countOutside(q, now, keys);
 
   return {
     q,
@@ -262,19 +303,19 @@ function buildModel() {
     archivedCount: shown(archived).length,
     counts,
     matchedOutside,
-    multiSystem: new Set(visible.flatMap((g) => [...g.systems])).size > 1 || selectedSystems().size > 1,
+    multiSystem: new Set(visible.flatMap((g) => [...g.systems])).size > 1 || scopeSys.size > 1,
   };
 }
 
 // How many events outside the selected branches match, among systems already
 // loaded. Used for the "also in other libraries" prompt; -1 means some
 // systems aren't loaded yet, so the count is unknown.
-function countOutside(q, now) {
+function countOutside(q, now, keys) {
   if (!state.index) return 0;
   let n = 0;
   for (const sys of state.systems.values()) {
     for (const e of sys.events) {
-      if (state.selected.has(e.key) || e.endMs < now) continue;
+      if (keys.has(e.key) || e.endMs < now) continue;
       if (matches(e.hay, q)) n++;
     }
   }
@@ -367,6 +408,7 @@ const ICONS = {
   calendar: [["rect", { x: 3, y: 4, width: 18, height: 18, rx: 2 }], ["line", { x1: 16, y1: 2, x2: 16, y2: 6 }], ["line", { x1: 8, y1: 2, x2: 8, y2: 6 }], ["line", { x1: 3, y1: 10, x2: 21, y2: 10 }], ["line", { x1: 12, y1: 14, x2: 12, y2: 18 }], ["line", { x1: 10, y1: 16, x2: 14, y2: 16 }]],
   external: [["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" }], ["polyline", { points: "15 3 21 3 21 9" }], ["line", { x1: 10, y1: 14, x2: 21, y2: 3 }]],
   chevron: [["polyline", { points: "6 9 12 15 18 9" }]],
+  pin: [["path", { d: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" }], ["circle", { cx: 12, cy: 10, r: 2.5 }]],
 };
 
 // Built with createElementNS rather than innerHTML, so the strict CSP and
@@ -405,6 +447,7 @@ function render() {
   const model = buildModel();
   lastSignature = signature(model);
   renderStatus();
+  renderScope();
   renderTabs(model);
   renderFilters(model);
   renderList(model);
@@ -422,7 +465,11 @@ function renderStatus() {
     textEl.textContent = `Loading ${[...state.loading].map((id) => state.index?.systems.find((s) => s.id === id)?.short ?? id).join(", ")}…`;
     return;
   }
-  if (state.selected.size === 0 && !state.everywhere) {
+  if (state.scope === "near" && state.nearStatus !== "ready") {
+    textEl.textContent = { locating: "Finding your location…", loading: "Loading travel times…" }[state.nearStatus] ?? "Nearby";
+    return;
+  }
+  if (state.scope === "mine" && state.selected.size === 0 && !state.everywhere) {
     textEl.textContent = "No libraries selected";
     return;
   }
@@ -556,7 +603,15 @@ function renderList(model) {
   moreObserver?.disconnect();
   listEl.replaceChildren();
 
-  if (state.selected.size === 0 && !(state.everywhere && state.query.trim())) {
+  const searchingAll = state.everywhere && state.query.trim();
+  if (state.scope === "near" && !searchingAll) {
+    const e = nearEmptyState();
+    if (e) {
+      listEl.appendChild(e);
+      return;
+    }
+  }
+  if (state.scope === "mine" && state.selected.size === 0 && !searchingAll) {
     listEl.appendChild(emptyState({ icon: "🏛️", title: "No libraries selected", text: "Pick the branches you care about to see their events.", action: ["Choose libraries", openSettings] }));
     return;
   }
@@ -623,10 +678,10 @@ function searchBanner(model) {
   if (model.q.empty) return null;
   const box = el("div", "searchinfo");
   const n = model.visible.length;
-  const where = state.everywhere ? "across all Bay Area libraries" : "in your libraries";
+  const where = state.everywhere ? "across all Bay Area libraries" : state.scope === "near" ? `within ${reachDef(state.reach).label}` : "in your libraries";
   box.append(el("span", "", `${n} ${n === 1 ? "event" : "events"} ${where}`));
   if (state.everywhere) {
-    const b = el("button", "linkbtn", "Only my libraries");
+    const b = el("button", "linkbtn", state.scope === "near" ? "Only nearby" : "Only my libraries");
     b.type = "button";
     b.addEventListener("click", () => setEverywhere(false));
     box.append(" · ", b);
@@ -653,7 +708,7 @@ function emptyListState(model) {
     const extra = model.hidden > 0 ? ` ${model.hidden} more hidden by category filters.` : "";
     if (!state.everywhere && model.matchedOutside !== 0) {
       const more = model.matchedOutside > 0 ? `${model.matchedOutside} ${model.matchedOutside === 1 ? "match" : "matches"} at other Bay Area libraries.` : "Other Bay Area libraries may have some.";
-      return emptyState({ icon: "🔎", title: `Nothing for “${q}” at your libraries`, text: more + extra, action: ["Search all libraries", () => setEverywhere(true)] });
+      return emptyState({ icon: "🔎", title: `Nothing for “${q}” ${state.scope === "near" ? "nearby" : "at your libraries"}`, text: more + extra, action: ["Search all libraries", () => setEverywhere(true)] });
     }
     return emptyState({ icon: "🔎", title: `No matches for “${q}”`, text: `Try fewer or different words.${extra}`, action: ["Clear search", clearSearch] });
   }
@@ -665,6 +720,10 @@ function emptyListState(model) {
   }
   if (state.aud) {
     return emptyState({ icon: "📚", title: "Nothing for this age group", text: "No upcoming events at your libraries match this audience." });
+  }
+  if (state.scope === "near") {
+    const wider = widerReach();
+    return emptyState({ icon: "📚", title: "No upcoming events nearby", text: `Nothing is listed within ${reachDef(state.reach).label} right now.`, action: wider ? [`Try ${wider.label}`, () => setReach(wider.key)] : null });
   }
   return emptyState({ icon: "📚", title: "No upcoming events", text: "Nothing is listed for your libraries right now. Check back soon, or add more branches.", action: ["Choose libraries", openSettings] });
 }
@@ -754,6 +813,7 @@ function card(group, model) {
 
   const meta = el("div", "card__meta");
   if (group.live && group.status !== "cancelled") meta.append(el("span", "badge badge--live", "Happening now"));
+  if (group.dist) meta.append(el("span", "chip chip--dist", group.dist));
   for (const p of group.places.slice(0, 2)) meta.append(el("span", "chip", placeLabel(p, model.multiSystem)));
   if (group.places.length > 2) meta.append(el("span", "chip chip--more", `+${group.places.length - 2}`));
   if (group.instances.length > 1) meta.append(el("span", "card__dates", `${group.instances.length} dates`));
@@ -1013,6 +1073,11 @@ function instanceRow(inst, multiSystem) {
   when.append(`${fmtDayShort.format(inst.startMs)} · ${timeRange(inst)}`);
   if (inst.status) when.append(" ", el("span", `badge badge--${inst.status}`, STATUS_TEXT[inst.status]));
   const where = el("div", "inst__where", [placeLabel(inst, multiSystem), inst.where].filter(Boolean).join(" — "));
+  const info = state.scope === "near" && state.nearby?.get(inst.key);
+  if (info) {
+    const t = distanceText(info, reachDef(state.reach)) || distanceText(info, reachDef("walk30"));
+    if (t) where.append(" · ", el("span", "inst__dist", t));
+  }
   const text = el("div");
   text.append(when, where);
 
@@ -1031,6 +1096,17 @@ function instanceRow(inst, multiSystem) {
   open.title = `Open on ${hostOf(inst.url)}`;
   open.setAttribute("aria-label", `Open event page on ${hostOf(inst.url)}`);
   open.appendChild(svgIcon("external"));
+  const ll = geoBranches?.[inst.key];
+  if (ll) {
+    const map = el("a", "iconbtn");
+    map.href = `https://www.google.com/maps/search/?api=1&query=${ll[0]},${ll[1]}`;
+    map.target = "_blank";
+    map.rel = "noopener";
+    map.title = "Directions";
+    map.setAttribute("aria-label", `Map of ${inst.branchName}`);
+    map.appendChild(svgIcon("pin"));
+    actions.append(map);
+  }
   actions.append(cal, open);
 
   li.append(text, actions);
@@ -1111,6 +1187,8 @@ function openSettings() {
     panel.hidden = true;
     const changed = settingsSnapshot.size !== state.selected.size || [...state.selected].some((k) => !settingsSnapshot.has(k));
     settingsSnapshot = null;
+    // Editing the list means "show me my libraries".
+    if (changed) state.scope = "mine";
     persistPrefs();
     state.limit = PAGE;
     render();
@@ -1218,6 +1296,240 @@ function setAllVisible(on) {
   renderSettings();
 }
 
+// ---------- nearby ----------
+// Location never leaves the device: the page downloads the travel times for
+// the nearest census tract (one of ~1,800 static files) and filters locally.
+
+let geoBranches = null; // { "sfpl:31": [lat, lng] }, also used for map links
+const geoCache = new Map();
+
+function fetchGeo(path) {
+  if (!geoCache.has(path)) {
+    const p = fetch(path, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).then((r) => {
+      if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+      return r.json();
+    });
+    p.catch(() => geoCache.delete(path)); // let a later attempt retry
+    geoCache.set(path, p);
+  }
+  return geoCache.get(path);
+}
+
+async function loadGeoBranches() {
+  geoBranches ??= await fetchGeo("/geo/branches.json");
+  return geoBranches;
+}
+
+const roundTo = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
+
+function originLabel() {
+  if (!state.origin) return "";
+  return state.origin.kind === "zip" ? `ZIP ${state.origin.zip}` : "Current location";
+}
+
+// Work out which branches are within reach of state.origin. No rendering.
+async function computeNearby() {
+  if (!state.origin) return;
+  const origin = state.origin;
+  state.nearStatus = "loading";
+  try {
+    const [tracts, branches] = await Promise.all([fetchGeo("/geo/tracts.json"), loadGeoBranches()]);
+    const point = [origin.lat, origin.lng];
+    const t = nearestTract(tracts, point);
+    if (!t || t.km > OUTSIDE_KM) {
+      if (state.origin !== origin) return;
+      state.nearby = new Map();
+      state.nearestKm = Math.min(...Object.values(branches).map((ll) => km(point, ll)));
+      state.nearStatus = "outside";
+      return;
+    }
+    const times = await fetchGeo(`/geo/near/${t.id}.json`);
+    if (state.origin !== origin) return; // superseded by a newer origin
+    state.nearby = nearbyBranches(point, branches, times);
+    state.nearStatus = "ready";
+  } catch {
+    if (state.origin !== origin) return;
+    state.nearStatus = "error";
+    state.nearMsg = navigator.onLine ? "Couldn’t load travel times. Try again." : "You’re offline, and travel times for this spot aren’t saved yet.";
+  }
+}
+
+async function resolveNearby() {
+  state.limit = PAGE;
+  render();
+  await computeNearby();
+  render();
+  if (state.nearStatus === "ready") refresh(); // fetch systems not loaded yet
+}
+
+function setOrigin(origin) {
+  state.origin = origin;
+  state.originOpen = false;
+  state.nearMsg = "";
+  persistPrefs();
+  resolveNearby();
+}
+
+function locate() {
+  if (!("geolocation" in navigator)) {
+    state.nearStatus = "denied";
+    state.nearMsg = "This browser can’t share its location. Type a ZIP code instead.";
+    state.originOpen = true;
+    render();
+    return;
+  }
+  state.nearStatus = "locating";
+  state.nearMsg = "";
+  render();
+  navigator.geolocation.getCurrentPosition(
+    // ~100 m is plenty for minutes-away, and that's all that gets stored.
+    (pos) => setOrigin({ kind: "here", lat: roundTo(pos.coords.latitude, 3), lng: roundTo(pos.coords.longitude, 3), at: Date.now() }),
+    (err) => {
+      state.nearStatus = err.code === err.PERMISSION_DENIED ? "denied" : "error";
+      state.nearMsg = err.code === err.PERMISSION_DENIED ? "Location is turned off for this site. Type a ZIP code instead." : "Couldn’t get your location. Try again, or type a ZIP code.";
+      state.originOpen = true;
+      render();
+    },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 }
+  );
+}
+
+// On the road the phone moves: refresh a stale "current location" when the
+// page comes back, but only if permission is already granted (never prompt).
+async function maybeRelocate() {
+  if (state.scope !== "near" || state.origin?.kind !== "here" || state.nearStatus === "locating") return;
+  if (Date.now() - (state.origin.at || 0) < 10 * 60 * 1000) return;
+  try {
+    const perm = await navigator.permissions?.query({ name: "geolocation" });
+    if (perm?.state === "granted") locate();
+  } catch {
+    /* Permissions API missing: wait for the user to ask */
+  }
+}
+
+async function submitZip() {
+  const zip = $("zipInput").value.trim();
+  if (!/^\d{5}$/.test(zip)) {
+    state.nearMsg = "Type a 5-digit ZIP code.";
+    renderScope(true);
+    return;
+  }
+  try {
+    const zips = await fetchGeo("/geo/zips.json");
+    const ll = zips[zip];
+    if (!ll) {
+      state.nearMsg = `${zip} isn’t in the Bay Area libraries’ range.`;
+      renderScope(true);
+      return;
+    }
+    setOrigin({ kind: "zip", zip, lat: ll[0], lng: ll[1], at: Date.now() });
+  } catch {
+    state.nearMsg = "Couldn’t load ZIP codes. Try again.";
+    renderScope(true);
+  }
+}
+
+function setScope(scope) {
+  if (state.scope === scope) return;
+  state.scope = scope;
+  state.limit = PAGE;
+  persistPrefs();
+  if (scope === "near") {
+    if (!state.origin) state.originOpen = true;
+    else if (!state.nearby || state.nearStatus !== "ready") {
+      resolveNearby();
+      maybeRelocate();
+      return;
+    } else maybeRelocate();
+  }
+  render();
+  refresh();
+}
+
+function setReach(key) {
+  state.reach = key;
+  state.limit = PAGE;
+  persistPrefs();
+  render();
+  refresh();
+}
+
+function widerReach() {
+  const r = reachDef(state.reach);
+  const next = REACHES.indexOf(r) + 1;
+  return REACHES[next] ?? null;
+}
+
+function nearEmptyState() {
+  const zipAction = ["Type a ZIP code", () => {
+    state.originOpen = true;
+    renderScope();
+    $("zipInput").focus();
+  }];
+  if (!state.origin && state.nearStatus !== "locating") {
+    return emptyState({ icon: "📍", title: "Where are you?", text: "See events at libraries within a walk or a short drive. Your location stays on this device.", action: ["Use my location", locate] });
+  }
+  if (state.nearStatus === "locating" || state.nearStatus === "loading" || (state.nearStatus === "idle" && state.origin)) {
+    const box = el("div");
+    for (let i = 0; i < 4; i++) box.appendChild(el("div", "skel"));
+    return box;
+  }
+  if (state.nearStatus === "outside") {
+    const mi = Math.round((state.nearestKm ?? 0) * 0.621);
+    return emptyState({ icon: "🧭", title: "Outside the Bay Area", text: `Nearby covers libraries from Sonoma County to Gilroy. The closest one is about ${mi} miles away.`, action: zipAction });
+  }
+  if (state.nearStatus === "denied" || state.nearStatus === "error") {
+    return emptyState({ icon: "📍", title: "No starting point", text: state.nearMsg, action: state.nearStatus === "error" && state.origin ? ["Try again", resolveNearby] : zipAction });
+  }
+  if (scopeKeys().size === 0) {
+    const wider = widerReach();
+    return emptyState({ icon: "🚶", title: `No libraries within ${reachDef(state.reach).label}`, text: "Try a longer distance.", action: wider ? [`Show ${wider.label}`, () => setReach(wider.key)] : null });
+  }
+  return null;
+}
+
+function renderScope(keepFocus) {
+  for (const b of $("scopeSeg").children) {
+    const on = b.dataset.scope === state.scope;
+    b.classList.toggle("is-active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  const near = state.scope === "near";
+  $("nearBar").hidden = !near;
+
+  const ob = $("originBtn");
+  ob.hidden = !near || !state.origin;
+  ob.textContent = state.origin ? `📍 ${originLabel()} · change` : "";
+  ob.setAttribute("aria-expanded", String(state.originOpen));
+
+  const panelOpen = near && (state.originOpen || (!state.origin && state.nearStatus !== "locating"));
+  $("originPanel").hidden = !panelOpen;
+  const msg = $("originMsg");
+  msg.textContent = state.nearMsg;
+  msg.classList.toggle("is-error", !!state.nearMsg);
+  $("useLocation").disabled = state.nearStatus === "locating";
+  $("useLocation").textContent = state.nearStatus === "locating" ? "Locating…" : "Use my location";
+  if (keepFocus) $("zipInput").focus();
+
+  const pills = $("reachPills");
+  pills.replaceChildren();
+  for (const r of REACHES) {
+    const on = r.key === state.reach;
+    const btn = el("button", "pill " + (on ? "is-active" : ""));
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.append(r.label);
+    if (state.nearStatus === "ready" && state.nearby) {
+      let n = 0;
+      for (const info of state.nearby.values()) if (within(info, r)) n++;
+      btn.append(" ", el("span", "pill__n", String(n)));
+      btn.title = `${n} ${n === 1 ? "library" : "libraries"} within ${r.label}`;
+    }
+    btn.addEventListener("click", () => setReach(r.key));
+    pills.appendChild(btn);
+  }
+}
+
 // ---------- search ----------
 
 let searchTimer = null;
@@ -1256,6 +1568,21 @@ $("settingsSearch").addEventListener("input", renderSettings);
 $("selectAll").addEventListener("click", () => setAllVisible(true));
 $("selectNone").addEventListener("click", () => setAllVisible(false));
 
+for (const b of $("scopeSeg").children) b.addEventListener("click", () => setScope(b.dataset.scope));
+$("originBtn").addEventListener("click", () => {
+  state.originOpen = !state.originOpen;
+  state.nearMsg = "";
+  renderScope();
+});
+$("useLocation").addEventListener("click", locate);
+$("zipGo").addEventListener("click", submitZip);
+$("zipInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    submitZip();
+  }
+});
+
 $("tabUpcoming").addEventListener("click", () => setTab("upcoming"));
 $("tabArchived").addEventListener("click", () => setTab("archived"));
 $("tabs").addEventListener("keydown", (e) => {
@@ -1289,7 +1616,10 @@ new ResizeObserver(() => {
 // New data lands every few hours; look for it on focus, when the network
 // returns, and every few minutes while open.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") refresh();
+  if (document.visibilityState === "visible") {
+    refresh();
+    maybeRelocate();
+  }
 });
 window.addEventListener("online", () => refresh());
 window.addEventListener("offline", renderStatus);
@@ -1309,9 +1639,19 @@ if (initialQ) {
   state.query = initialQ;
 }
 
+// Nearby needs its branch list before the cached systems can be picked.
+// Wait briefly for it (it's usually cached), then let it finish in the background.
+if (state.scope === "near" && state.origin) {
+  const pending = computeNearby();
+  const done = await Promise.race([pending.then(() => true), new Promise((r) => setTimeout(() => r(false), 2500))]);
+  if (!done) pending.then(() => (render(), refresh()));
+}
 await loadFromCache();
 render();
 refresh();
+maybeRelocate();
+// Branch coordinates are small; with them every event gets a map link.
+loadGeoBranches().catch(() => {});
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

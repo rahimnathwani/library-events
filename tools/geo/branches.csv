@@ -1,0 +1,235 @@
+key,name,lat,lng,source
+aclibrary:ALB,Albany,37.88792,-122.29341,osm
+aclibrary:CHY,Cherryland,37.69475,-122.07709,"census: 20878 Wilbeam Ave, Castro Valley, CA 94546"
+aclibrary:CSV,Castro Valley,37.69297,-122.07103,osm
+aclibrary:CTV,Centerville,37.568,-122.02223,osm
+aclibrary:DUB,Dublin,37.70287,-121.91896,osm
+aclibrary:FRM,Fremont,37.55057,-121.97106,osm
+aclibrary:NWK,Newark,37.53458,-122.03038,osm
+aclibrary:SLZ,San Lorenzo,37.67888,-122.12586,osm
+aclibrary:UCY,Union City (closed 12/7 - 12/16),37.58809,-122.02721,osm
+aclibrary:online,Online,,,no fixed location
+aclibrary:other,Other locations,,,no fixed location
+berkeley:4044,Central Library,37.86796,-122.26866,osm
+berkeley:4045,Claremont Branch,37.85653,-122.25447,osm
+berkeley:4046,North Branch,37.88545,-122.27544,osm
+berkeley:4047,Tarea Hall Pittman South Branch,37.85636,-122.27099,osm
+berkeley:4049,West Branch,37.86955,-122.29095,osm
+berkeley:4189,Tool Lending Library,37.85636,-122.27099,osm
+berkeley:4190,Other,,,no fixed location
+berkeley:4191,Virtual,,,no fixed location
+burlingame:easton,Easton,37.58382,-122.37164,osm
+burlingame:main,Main Library,37.57927,-122.34916,osm
+burlingame:online,Online,,,no fixed location
+ccclib:11,El Cerrito,37.90838,-122.30403,osm
+ccclib:12,El Sobrante,37.96742,-122.30969,osm
+ccclib:14,Lafayette,37.89195,-122.11573,osm
+ccclib:15,Moraga,37.84081,-122.12279,osm
+ccclib:16,Martinez,38.01795,-122.13417,osm
+ccclib:17,Oakley,37.96941,-121.71967,osm
+ccclib:19,Orinda,37.88247,-122.18739,osm
+ccclib:2,Bay Point,38.03396,-121.96129,"census: 205 Pacifica Ave, Bay Point, CA 94565"
+ccclib:21,Pittsburg,38.01875,-121.891,osm
+ccclib:23,Rodeo,38.03548,-122.26858,osm
+ccclib:24,San Pablo,37.95791,-122.3399,osm
+ccclib:25,San Ramon,37.76438,-121.95329,osm
+ccclib:26,Walnut Creek,37.9013,-122.06025,osm
+ccclib:4,Brentwood,37.93361,-121.69264,osm
+ccclib:43,Pleasant Hill,37.93395,-122.06744,osm
+ccclib:55,Hercules,38.0096,-122.26524,osm
+ccclib:6,Clayton,37.94264,-121.93532,osm
+ccclib:60,Dougherty Station,37.75393,-121.90976,osm
+ccclib:7,Concord,37.9816,-122.02526,osm
+ccclib:8,Crockett,38.05541,-122.22076,osm
+ccclib:9,Danville,37.82089,-121.99557,osm
+ccclib:94,Prewett,37.96471,-121.77589,"census: 4703 Lone Tree Way, Antioch, CA 94531"
+ccclib:online,Online,,,no fixed location
+ccclib:other,Other locations,,,no fixed location
+dalycity:bayshore,Bayshore,37.70243,-122.41986,"census: 460 Martin St, Daly City, CA 94014"
+dalycity:johndaly,John Daly,37.7019,-122.46278,osm
+dalycity:serramonte,Serramonte Main,37.66304,-122.47037,osm
+dalycity:westlake,Westlake,37.69714,-122.48522,osm
+hayward:100,City Hall,37.67127,-122.08554,"census: 777 B St, Hayward, CA 94541"
+hayward:163,Online,,,no fixed location
+hayward:168,Offsite,,,no fixed location
+hayward:243,Community Hub,,,no fixed location
+hayward:83,Downtown Library,37.67108,-122.08351,osm
+hayward:99,Weekes Branch,37.63329,-122.07889,osm
+losgatos:main,Los Gatos Library,37.22017,-121.97824,osm
+losgatos:online,Online,,,no fixed location
+marin:MA,Marin City,37.87325,-122.51157,osm
+marin:MB,Bolinas,37.90939,-122.6858,osm
+marin:MC,Civic Center,37.99894,-122.53028,"census: 3501 Civic Center Dr, San Rafael, CA 94903"
+marin:MF,Fairfax,37.99015,-122.5925,osm
+marin:MH,South Novato,38.05757,-122.52563,osm
+marin:MI,Inverness,38.09721,-122.85334,osm
+marin:MM,Corte Madera,37.92412,-122.51819,osm
+marin:MN,Novato,38.10721,-122.58025,osm
+marin:MP,Point Reyes,38.06968,-122.80647,osm
+marin:MS,Stinson Beach,37.89843,-122.64036,osm
+marin:online,Online,,,no fixed location
+marin:other,Other locations,,,no fixed location
+millvalley:main,Mill Valley Public Library,37.90601,-122.55421,osm
+millvalley:online,Online,,,no fixed location
+mountainview:bookmobile,Mobile Library,,,no fixed location
+mountainview:main,Mountain View Public Library,37.3903,-122.08344,osm
+mountainview:online,Online,,,no fixed location
+napa:3338,Napa Library,38.2956,-122.28369,osm
+napa:3346,American Canyon Library,38.16864,-122.2558,osm
+napa:3347,Calistoga Library,38.57611,-122.5799,osm
+napa:3348,Yountville Library,38.40154,-122.36041,"census: 6516 Washington St, Yountville, CA 94599"
+napa:3401,Virtual Library,,,no fixed location
+oakland:81A,81st Avenue Branch,37.75337,-122.18561,osm
+oakland:AAA,African American Museum and Library at Oakland,37.80611,-122.27642,osm
+oakland:ASA,Asian Branch,37.8009,-122.27109,osm
+oakland:BRA,Brookfield Branch,37.73736,-122.18861,osm
+oakland:CCA,Fruitvale Branch,37.77615,-122.22498,"census: 3301 E 12th St, Oakland, CA 94601"
+oakland:DMA,Dimond Branch,37.80148,-122.21607,osm
+oakland:EAA,Eastmont Branch,37.76856,-122.1762,osm
+oakland:ELA,Elmhurst Branch,37.75154,-122.17491,osm
+oakland:GGA,Golden Gate Branch,37.83923,-122.28222,osm
+oakland:KGA,Martin Luther King Jr. Branch,37.76061,-122.19077,osm
+oakland:LVA,Lakeview Branch,37.80918,-122.24896,osm
+oakland:MEA,Melrose Branch,37.77244,-122.20763,osm
+oakland:MOA,Montclair Branch,37.83198,-122.21417,osm
+oakland:PMA,Piedmont Avenue Branch,37.82783,-122.24816,osm
+oakland:RRA,Rockridge Branch,37.83995,-122.2511,osm
+oakland:TMA,Temescal Branch,37.83823,-122.26253,osm
+oakland:WAS,West Oakland Branch,37.813,-122.28534,osm
+oakland:XXA,Main Library,37.80124,-122.26361,"census: 125 14th St, Oakland, CA 94612"
+oakland:XXJ,Main Library Children's Room,37.80124,-122.26361,same as oakland:XXA
+oakland:XXY,Main Library TeenZone,37.80124,-122.26361,same as oakland:XXA
+oakland:online,Online,,,no fixed location
+oakland:other,Other locations,,,no fixed location
+paloalto:C,Children's Library,37.44482,-122.14527,osm
+paloalto:D,Downtown Library,37.44388,-122.15919,osm
+paloalto:M,Mitchell Park Library,37.4222,-122.11273,osm
+paloalto:R,Rinconada Library,37.44497,-122.13907,osm
+paloalto:T,College Terrace Library,37.42337,-122.14868,osm
+paloalto:online,Online,,,no fixed location
+paloalto:other,Other locations,,,no fixed location
+pleasanton:3,Pleasanton Library,37.6575,-121.88065,osm
+pleasanton:other,Other locations,,,no fixed location
+richmond:bayview,Bayview,37.91516,-122.32386,osm
+richmond:main,Main Library,37.93588,-122.34408,osm
+richmond:westside,West Side,37.92651,-122.38533,osm
+sanrafael:downtown,Downtown,37.97505,-122.53262,osm
+sanrafael:northgate,Northgate,38.00276,-122.54693,"census: 5800 Northgate Dr, San Rafael, CA 94903"
+sanrafael:online,Online,,,no fixed location
+sanrafael:pickleweed,Pickleweed,37.96773,-122.49838,"census: 50 Canal St, San Rafael, CA 94901"
+sccl:CA,Campbell Library,37.28821,-121.94323,osm
+sccl:CU,Cupertino Library,37.31784,-122.02876,osm
+sccl:GI,Gilroy Library,37.00508,-121.57268,osm
+sccl:HQ,Services & Support Center,37.26703,-121.95408,"census: 1370 Dell Ave, Campbell, CA 95008"
+sccl:LA,Los Altos Library,37.38087,-122.11331,osm
+sccl:MH,Morgan Hill Library,37.12435,-121.66281,osm
+sccl:MI,Milpitas Library,37.43243,-121.90704,osm
+sccl:SA,Saratoga Library,37.27005,-122.01497,osm
+sccl:WO,Woodland Branch Library,37.34425,-122.07548,osm
+sccl:online,Online,,,no fixed location
+sccl:other,Other locations,,,no fixed location
+sfpl:31,Main,37.77913,-122.41577,osm
+sfpl:32,Mission Bay,37.77539,-122.3932,osm
+sfpl:33,Noe Valley,37.75019,-122.43512,osm
+sfpl:34,Mission,37.75211,-122.41962,"census: 300 Bartlett St, San Francisco, CA 94110"
+sfpl:35,Marina,37.8014,-122.43412,osm
+sfpl:36,Merced,37.72662,-122.47449,osm
+sfpl:37,North Beach,37.80257,-122.41323,osm
+sfpl:38,Bayview,37.73255,-122.39115,osm
+sfpl:39,Golden Gate Valley,37.79679,-122.42903,osm
+sfpl:40,Ingleside,37.72413,-122.45625,osm
+sfpl:41,Anza,37.77852,-122.49721,osm
+sfpl:42,Ocean View,37.71414,-122.466,osm
+sfpl:43,Chinatown,37.79523,-122.41022,osm
+sfpl:44,Excelsior,37.72713,-122.43331,osm
+sfpl:45,Glen Park,37.73398,-122.43364,osm
+sfpl:46,Ortega,37.75117,-122.49809,osm
+sfpl:47,Park,37.77015,-122.45101,osm
+sfpl:48,Sunset,37.76337,-122.47632,osm
+sfpl:49,Visitacion Valley,37.71247,-122.4079,osm
+sfpl:50,West Portal,37.7414,-122.46617,osm
+sfpl:52,Western Addition,37.78412,-122.43757,osm
+sfpl:53,Bernal Heights,37.73886,-122.41615,osm
+sfpl:54,Eureka Valley,37.76405,-122.43191,osm
+sfpl:55,Parkside,37.74314,-122.47931,osm
+sfpl:56,Potrero,37.76012,-122.39766,osm
+sfpl:57,Richmond,37.78185,-122.46814,osm
+sfpl:58,Portola,37.72711,-122.40637,osm
+sfpl:59,Presidio,37.78888,-122.44485,osm
+sfpl:60,Bookmobiles / MOS,,,no fixed location
+sfpl:667,Virtual Library,,,no fixed location
+sjpl:00,King Library,37.33551,-121.88501,osm
+sjpl:01,Willow Glen,37.30294,-121.90004,osm
+sjpl:02,East SJ Carnegie,37.34644,-121.86822,osm
+sjpl:03,Rose Garden,37.33186,-121.92626,osm
+sjpl:04,Cambrian,37.26447,-121.91495,osm
+sjpl:05,West Valley,37.30234,-121.97927,osm
+sjpl:06,Hillview,37.33777,-121.83119,osm
+sjpl:07,Calabazas,37.30261,-122.02342,osm
+sjpl:08,Seven Trees,37.28494,-121.83326,osm
+sjpl:09,Berryessa,37.39408,-121.84097,osm
+sjpl:10,Almaden,37.22136,-121.86975,osm
+sjpl:11,Pearl Avenue,37.26781,-121.86645,osm
+sjpl:12,Edenvale,37.26765,-121.82114,osm
+sjpl:14,Evergreen,37.31383,-121.79582,osm
+sjpl:15,Biblioteca Latinoamericana,37.3223,-121.88034,osm
+sjpl:16,Educational Park,37.3656,-121.85775,osm
+sjpl:17,Joyce Ellington,37.3498,-121.88706,osm
+sjpl:18,Alviso,37.42462,-121.9691,osm
+sjpl:19,Santa Teresa,37.23749,-121.79983,osm
+sjpl:21,Vineland,37.24027,-121.89226,osm
+sjpl:22,Alum Rock,37.36529,-121.82814,osm
+sjpl:23,Tully,37.31135,-121.84095,osm
+sjpl:24,Bascom,37.30759,-121.93116,osm
+sjpl:25,Village Square,37.31338,-121.77449,osm
+sjpl:26,Mt. Pleasant,37.35274,-121.80047,osm
+sjpl:online,Online,,,no fixed location
+sjpl:other,Other locations,,,no fixed location
+smcl:1A,Atherton,37.46316,-122.1967,osm
+smcl:1B,Belmont,37.50884,-122.29324,osm
+smcl:1E,East Palo Alto,37.47234,-122.13989,osm
+smcl:1F,Foster City,37.55854,-122.27035,osm
+smcl:1H,Half Moon Bay,37.46148,-122.43095,osm
+smcl:1M,Millbrae,37.60229,-122.39701,osm
+smcl:1N,North Fair Oaks,37.47793,-122.21337,"census: 2600 Middlefield Rd, Redwood City, CA 94063"
+smcl:1P,Pacifica Sharp Park,37.63218,-122.49195,osm
+smcl:1R,Brisbane,37.68321,-122.40284,osm
+smcl:1S,San Carlos,37.50362,-122.26233,osm
+smcl:1V,Portola Valley,37.38193,-122.2299,osm
+smcl:1W,Woodside,37.42911,-122.25802,osm
+smcl:1Z,Pacifica Sanchez,37.58442,-122.47634,osm
+smcl:online,Online,,,no fixed location
+smcl:other,Other locations,,,no fixed location
+smpl:hillsdale,Hillsdale,37.53345,-122.30475,osm
+smpl:main,Main Library,37.56192,-122.32694,osm
+smpl:marina,Marina,37.55644,-122.2931,osm
+solano:3489,Dixon Library,38.44685,-121.82218,osm
+solano:3492,Suisun Black Bear Diner,38.2489,-122.00998,"osm: Suisun City Library, nearest library to the diner"
+solano:3493,Fairfield Cordelia Library,38.21804,-122.14401,osm
+solano:3495,Rio Vista Library,38.15649,-121.69203,osm
+solano:3496,Suisun City Library,38.2489,-122.00998,osm
+solano:3497,Vacaville Cultural Center Library,38.35558,-121.96244,osm
+solano:3498,Vacaville Town Square Library,38.35743,-121.98727,osm
+solano:3499,Vallejo John F. Kennedy Library,38.10172,-122.26067,osm
+solano:3500,Vallejo Springstowne Library,38.10407,-122.21821,osm
+sonoma:100,Rincon Valley Regional Library,38.47901,-122.6613,osm
+sonoma:101,Rohnert Park Cotati Regional Library,38.34885,-122.70359,osm
+sonoma:102,Sebastopol Regional Library,38.40201,-122.82558,osm
+sonoma:103,Sonoma Valley Regional Library,38.293,-122.47275,osm
+sonoma:104,Windsor Regional Library,38.54946,-122.81406,osm
+sonoma:113,Virtual Events,,,no fixed location
+sonoma:141,Sonoma County History & Genealogy Library,38.44065,-122.71139,"census: 725 3rd St, Santa Rosa, CA 95404"
+sonoma:186,BiblioBus,,,no fixed location
+sonoma:189,Roseland Regional Library,38.43015,-122.72606,osm
+sonoma:241,Adult Literacy Program,,,no fixed location
+sonoma:84,Central Santa Rosa Library,38.44137,-122.71084,osm
+sonoma:85,Off Site,,,no fixed location
+sonoma:93,Cloverdale Regional Library,38.8087,-123.02005,osm
+sonoma:94,Forestville Community Library,38.48079,-122.88908,osm
+sonoma:95,Guerneville Regional Library,38.50378,-122.99733,osm
+sonoma:96,Healdsburg Regional Library,38.61447,-122.87013,osm
+sonoma:97,Northwest Santa Rosa Library,38.45923,-122.73089,osm
+sonoma:98,Occidental Community Library,38.40658,-122.94735,osm
+sonoma:99,Petaluma Regional Library,38.24234,-122.63163,osm
+sunnyvale:main,Sunnyvale Public Library,37.37195,-122.03902,osm
+sunnyvale:online,Online,,,no fixed location

@@ -2,8 +2,8 @@
 // masked by a stale copy) and fall back to the cache when offline or slow.
 // /data/* is left alone: app.js keeps its own copy of each system file in
 // the Cache API and decides when to refetch from index.json.
-const CACHE = "le-shell-v1";
-const SHELL = ["/", "style.css", "app.js", "search.js", "icon.svg", "icon-192.png", "manifest.webmanifest"];
+const CACHE = "le-shell-v2";
+const SHELL = ["/", "style.css", "app.js", "search.js", "near.js", "icon.svg", "icon-192.png", "manifest.webmanifest"];
 const SLOW_MS = 3000;
 
 self.addEventListener("install", (e) => {

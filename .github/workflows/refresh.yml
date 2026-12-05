@@ -45,6 +45,11 @@ jobs:
           print("| System | Events | Status |\n|---|---:|---|")
           for s in idx["systems"]:
               print(f"| {s['name']} | {s['count']} | {'⚠️ ' + s['error'] if s.get('error') else 'ok'} |")
+          import csv
+          known = {r["key"] for r in csv.DictReader(open("tools/geo/branches.csv"))}
+          new = [f"{s['id']}:{b['id']} ({b['name']})" for s in idx["systems"] for b in s["branches"] if f"{s['id']}:{b['id']}" not in known]
+          if new:
+              print("\n**Branches missing from tools/geo/branches.csv** (not shown in Nearby): " + ", ".join(new))
           PY
       - name: Deploy
         run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"

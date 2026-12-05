@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="app.js">
 <link rel="modulepreload" href="search.js">
+<link rel="modulepreload" href="near.js">
 <link rel="preload" href="/data/index.json" as="fetch" crossorigin="anonymous">
 </head>
 <body>
@@ -44,6 +45,25 @@
       <svg class="search__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
       <input class="search__input" id="search" type="search" placeholder="Search titles, descriptions, libraries" aria-label="Search events" aria-describedby="searchHelp" autocomplete="off" enterkeyhint="search" spellcheck="false">
       <span class="sr-only" id="searchHelp">All words must match. Use quotes for a phrase and a minus sign to exclude a word.</span>
+    </div>
+
+    <div class="scope">
+      <div class="seg" id="scopeSeg" role="group" aria-label="Which libraries">
+        <button class="seg__btn" type="button" data-scope="mine">My libraries</button>
+        <button class="seg__btn" type="button" data-scope="near">Nearby</button>
+      </div>
+      <button class="linkbtn scope__origin" id="originBtn" type="button" aria-expanded="false" aria-controls="originPanel" hidden></button>
+    </div>
+
+    <div class="near" id="nearBar" hidden>
+      <div class="origin" id="originPanel" hidden>
+        <button class="btn btn--primary btn--sm" id="useLocation" type="button">Use my location</button>
+        <span class="origin__or">or</span>
+        <input class="origin__zip" id="zipInput" type="text" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code" autocomplete="postal-code" enterkeyhint="go">
+        <button class="btn btn--ghost btn--sm" id="zipGo" type="button">Go</button>
+        <p class="origin__msg" id="originMsg" role="status"></p>
+      </div>
+      <div class="pills pills--reach" id="reachPills" role="group" aria-label="How far"></div>
     </div>
 
     <div class="controls__row">
@@ -108,6 +128,7 @@
   <ul class="settings__list" id="settingsList"></ul>
   <p class="settings__empty" id="settingsEmpty" hidden>No libraries match.</p>
   <p class="settings__note">Events are collected from each library’s website every few hours. Only the libraries you pick are downloaded; search can still reach the rest.</p>
+  <p class="settings__note">Nearby uses travel times from <a href="https://opentimes.org" target="_blank" rel="noopener">OpenTimes</a> and library locations © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>
 </div>
 
 <div class="snackhost" role="status" aria-live="polite">

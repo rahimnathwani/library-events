@@ -63,15 +63,35 @@ All client-side. On load each event gets a normalized haystack (title, branch, s
 
 Results show a highlighted excerpt when a description matched. Search covers your selected branches by default; "N more in other libraries" widens it to every system (downloading the rest on demand). `/?q=chess` deep-links a search. Press `/` to focus the search box.
 
+## Nearby
+
+"My libraries" is the saved set of branches; **Nearby** shows libraries within a walk or drive of the current location or a typed ZIP code: 15 or 30 min walk, 10, 20 or 30 min drive. Cards show the time to the closest branch, and every date in the detail sheet links to a map.
+
+| Piece | Source | How |
+|---|---|---|
+| **Branch coordinates** | OpenStreetMap libraries, matched by name; Census geocoder for the rest | `tools/geo/branches.csv`, hand-checked, 198 located branches |
+| **Driving times** | [OpenTimes](https://opentimes.org) tract-to-tract car times, 2024 | `public/geo/near/<tract>.json`: branches within 30 min of each of 1,845 census tracts, about 0.5 KB gzipped each |
+| **Walking times** | computed in the browser | straight line × 1.3 at 4.8 km/h, from exact coordinates (a tract centroid can be a 15-minute walk from the library) |
+| **Typed ZIP codes** | Census ZCTA centroids | `public/geo/zips.json`, 275 ZIPs |
+
+The browser finds the nearest tract centroid itself and downloads that one file, so the location never leaves the device; "current location" is stored rounded to about 100 m. Driving times assume free-flowing traffic.
+
+**When branches change**: the refresh job's summary lists branches missing from `branches.csv`. Add a row (coordinates from any map; leave them blank for online or roaming branches), then rebuild:
+
+```sh
+uv run tools/geo/build.py --cache "/path/with/1GB/free"   # downloads OpenTimes once (330 MB)
+```
+
 ## Frontend
 
 `public/`: no framework, no build step, strict CSP (`vercel.json`; keep `index.html` free of inline script and style).
 
 - `app.js`: state, data loading, rendering, gestures. Only systems with a selected branch are downloaded. Each system file is kept in the Cache API and refetched only when `index.json` shows a newer `fetchedAt`.
 - `search.js`: query parsing, matching, snippets (unit-tested).
+- `near.js`: distances, reach filters, nearest tract (unit-tested).
 - `sw.js`: offline shell (network-first). It never touches `/data/`.
 
-User state lives in `localStorage`: selected branches (`sys:branch` keys), archived titles, category filters, audience. The first visit selects all branches of SFPL, San Mateo County Libraries and San Mateo Public Library.
+User state lives in `localStorage`: selected branches (`sys:branch` keys), archived titles, category filters, audience, and the Nearby mode, distance and starting point. The first visit selects all branches of SFPL, San Mateo County Libraries and San Mateo Public Library.
 
 ## Develop
 
@@ -89,6 +109,10 @@ go test ./... && node --test test/*.test.mjs
 3. Domain: `vercel domains add library-events.ocaho.com`, then a DNS-only CNAME at Cloudflare as Vercel instructs.
 
 Self-hosted alternative: the output is static files, so `go run ./cmd/scrape` from cron plus any static server (Caddy, nginx) behind the `vercel.json` headers works the same.
+
+## Credits
+
+Library locations © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) and the US Census Bureau. Travel times from [OpenTimes](https://github.com/dfsnow/opentimes) (MIT), built on OpenStreetMap and Census data.
 
 ## Costs
 

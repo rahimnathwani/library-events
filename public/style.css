@@ -467,3 +467,25 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 .switch input:indeterminate + .switch__track { background: color-mix(in srgb, var(--accent) 45%, var(--surface-2)); border-color: transparent; }
 .switch input:indeterminate + .switch__track::after { transform: translateX(9px); }
 .settings__note { max-width: 720px; margin: 0 auto; padding: 0 16px calc(24px + var(--sab)); font-size: .8rem; color: var(--text-dim); }
+
+/* ---------- Nearby ---------- */
+.scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 10px; }
+.scope__origin { font-size: .88rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.near { padding-top: 2px; }
+.pills--reach { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pills--reach::-webkit-scrollbar { display: none; }
+.pills--reach .pill { flex: none; }
+.origin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.origin__or { color: var(--text-dim); font-size: .86rem; }
+.origin__zip {
+  width: 7.5em; min-height: 36px; padding: 6px 12px; font: inherit; font-size: .95rem; color: var(--text);
+  background: var(--surface-2); border: 1px solid transparent; border-radius: 999px; letter-spacing: .04em;
+}
+.origin__zip:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.origin__msg { flex-basis: 100%; margin: 0; font-size: .84rem; color: var(--text-dim); }
+.origin__msg:empty { display: none; }
+.origin__msg.is-error { color: var(--danger); }
+.chip--dist { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+.inst__dist { color: var(--accent); font-weight: 600; }
+.settings__note a { color: inherit; }
+.settings__note + .settings__note { margin-top: -16px; }
