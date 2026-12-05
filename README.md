@@ -4,14 +4,26 @@ Upcoming public library events across the SF Bay Area in one searchable, mobile-
 
 ## Coverage
 
-| System | Platform | Source |
+24 systems, about 10,700 events in the next 60 days, about 1.1 MB gzipped in total (each device downloads only the systems it selects).
+
+| Platform | Systems | Source |
 |---|---|---|
-| San Francisco Public Library | Drupal | `sfpl.org/views/ajax` event list, all branches at once; descriptions from each event page |
-| San José, Oakland, Santa Clara County, Contra Costa County, Alameda County, San Mateo County, Marin County, Palo Alto | BiblioCommons | `gateway.bibliocommons.com/v2/libraries/<slug>/events`, with `startDate`/`endDate` filters |
+| Drupal | San Francisco | `sfpl.org/views/ajax` event list for all branches at once; descriptions from each event page |
+| BiblioCommons | San José, Oakland, Santa Clara County, Contra Costa, Alameda County, San Mateo County, Marin County, Palo Alto, Pleasanton | `gateway.bibliocommons.com/v2/libraries/<slug>/events?startDate=&endDate=` |
+| LibraryCalendar | Sonoma County, Hayward | `<host>/events/feed/json?start=&end=` |
+| Communico | Solano County, Berkeley, Napa County | `<sub>.libnet.info/eeventcaldata?req={date,days}` |
+| LibCal | Sunnyvale, San Mateo (city), Mountain View, Burlingame, Los Gatos, Mill Valley | `<sub>.libcal.com/ajax/calendar/list?c=<cid>`; the list stops at ~240 events, so busy calendars are filled day by day past that point |
+| City iCal | Richmond, Daly City (CivicPlus), San Rafael (citywide feed, filtered to the Library category) | `.ics` feeds |
 
-Window: today plus 60 days. About 8,000 events, about 830 KB gzipped in total.
+**Not covered:**
 
-**Adding a BiblioCommons system** is one line in `internal/source/systems.go`. A system on another platform needs a fetcher in `internal/source/` that returns `[]event.Event`.
+| System | Why |
+|---|---|
+| **Santa Clara City, Redwood City, Livermore** | Akamai 403s everything except a 7-day, 50-item RSS feed with dates only in titles |
+| **Alameda (city)** | RSS covers ~30 days, no branch field; event pages sit behind a Cloudflare challenge |
+| **South San Francisco, Menlo Park** | No feed; HTML with ASP.NET postback paging, and only the next date of each series |
+
+**Adding a system** on a supported platform is one entry in `internal/source/systems.go`. A new platform needs a fetcher in `internal/source/` returning `[]event.Event`. All requests send an honest User-Agent (`bayarea-library-events/0.1 (+url)`): Akamai-fronted city sites reject a spoofed Chrome UA, and CivicPlus and LibCal reject Go's default one.
 
 ## Architecture
 
@@ -41,7 +53,7 @@ graph TB
 
 ## Search
 
-All client-side. On load each event gets a normalized haystack (title, branch, system, room, tags, description; lowercased and accent-stripped). Each keystroke runs a linear scan of about 8k strings in a few ms, so no index is needed.
+All client-side. On load each event gets a normalized haystack (title, branch, system, room, tags, description; lowercased and accent-stripped). Each keystroke runs a linear scan of at most about 11k strings in a few ms, so no index is needed.
 
 | Query | Meaning |
 |---|---|
@@ -59,7 +71,7 @@ Results show a highlighted excerpt when a description matched. Search covers you
 - `search.js`: query parsing, matching, snippets (unit-tested).
 - `sw.js`: offline shell (network-first). It never touches `/data/`.
 
-User state lives in `localStorage`: selected branches (`sys:branch` keys), archived titles, category filters, audience. The first visit selects all SFPL and SMCL branches.
+User state lives in `localStorage`: selected branches (`sys:branch` keys), archived titles, category filters, audience. The first visit selects all branches of SFPL, San Mateo County Libraries and San Mateo Public Library.
 
 ## Develop
 

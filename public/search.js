@@ -1,5 +1,5 @@
 // Client-side full-text search over titles, descriptions, branches and tags.
-// The whole Bay Area is ~8k events in the next 60 days, so a linear scan of
+// The whole Bay Area is ~11k events in the next 60 days, so a linear scan of
 // precomputed lowercase "haystacks" takes a few milliseconds per keystroke;
 // no index structure is needed.
 

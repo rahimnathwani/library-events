@@ -9,8 +9,8 @@ const LS_AUD = "le.aud"; // "", "kids", "teens", "adults"
 const LS_HINT = "le.hintSeen";
 const DATA_CACHE = "le-data-v1"; // Cache API: last copy of each system file
 
-// First visit: the two systems this app grew out of.
-const DEFAULT_SYSTEMS = ["sfpl", "smcl"];
+// First visit: San Francisco and San Mateo (county and city).
+const DEFAULT_SYSTEMS = ["sfpl", "smcl", "smpl"];
 
 const CHECK_MS = 10 * 60 * 1000; // how often an open tab looks for new data
 const FETCH_TIMEOUT_MS = 30 * 1000;

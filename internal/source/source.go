@@ -42,10 +42,10 @@ type System struct {
 	Fetch func(ctx context.Context, w Window, prev Prev) (Result, error)
 }
 
-// A desktop browser UA: several library sites and APIs reject obvious bots,
-// and a plain "Go-http-client" UA gets 403s from some of them.
-const userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
-	"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+// An honest, descriptive UA. Several library sites sit behind Akamai, which
+// 403s a Chrome UA whose TLS fingerprint isn't Chrome's, while CivicPlus 404s
+// and LibCal 429s Go's default "Go-http-client". This one passes everywhere.
+const userAgent = "bayarea-library-events/0.1 (+https://library-events.ocaho.com)"
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}
 

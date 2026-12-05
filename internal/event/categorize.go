@@ -32,12 +32,12 @@ var Categories = []Category{
 		"tech help", "tech drop", "tech support", "tech tuesday", "tech friday", "tech time", "ebook", "e-book", "tech tutor", "technology help", "computer", "digital literacy",
 		"digital help", "smartphone", "iphone", "android", "ipad", "email basics", "internet basics",
 		"cybersecurity", "chatgpt", "ai for", "artificial intelligence", "microsoft", "excel", "google docs",
-		"appy hour", "device help", "online safety",
+		"appy hour", "device help", "online safety", " tech ", " tech:", "girls who code",
 	}},
 	{"stem", "STEM & Maker", []string{
 		" stem", "steam", "science", "maker", "makerspace", "3d print", "robot", "coding", "code club",
 		"engineering", "lego", "circuit", "laser cut", "cricut", "virtual reality", " vr", "astronomy",
-		"telescope", "math", "chemistry", "dinosaur", "reptile", "animal", "nature", "garden", "seed library",
+		"telescope", "math", "chemistry", "mixed reality", "photo lab", "mushroom", "dinosaur", "reptile", "animal", "nature", "garden", "seed library",
 	}},
 	{"arts", "Arts & Crafts", []string{
 		"craft", " art ", " arts", "ornament", "writing", "write", "memoir", "lace", "stained glass", "drawing", "draw ", "painting", "paint ", "watercolor", "sketch", "collage",
@@ -72,7 +72,7 @@ var Categories = []Category{
 		"services", "service", "resource", "legal", "lawyer", "attorney", "housing", "benefits", "immigration",
 		"tabling", "free meal", "lunch at the library", "snack", "food pantry", "social worker", "notary",
 		"passport", "voter", "census", "bookmobile", "mobile library", "book sale", "library card", "outreach", "veteran",
-		"book a librarian", "clinic", "study hall", "study space", "study session", "cram", "closure", "closed", "commission", "board meeting",
+		"book a librarian", "clinic", "study hall", "finals", "genealogy", "library closes", "library hours", "closes at", "donation day", "blood drive", "giveaway", "bookstore", "study space", "study session", "cram", "closure", "closed", "commission", "board meeting",
 	}},
 	{"social", "Social & Clubs", []string{
 		"club", "social", "meetup", "meet-up", "hangout", "hang out", "circle", "gathering", "volunte",
