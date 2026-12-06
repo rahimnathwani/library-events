@@ -504,7 +504,6 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 
 .picker__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 6px; }
 .picker__head h2 { font-size: 1.2rem; letter-spacing: -.01em; }
-.picker__clear { font-size: .9rem; padding: 8px 0; }
 .picker .sheet__body { padding-bottom: 12px; }
 .picker .scope { padding-top: 2px; }
 .picker__sub { margin: 18px 0 8px; }

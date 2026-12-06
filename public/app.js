@@ -654,9 +654,6 @@ function renderPicker(model) {
   $("pickerTitle").textContent = def.title;
   for (const d of Object.values(PICKERS)) $(d.section).hidden = d !== def;
 
-  const clear = $("pickerClear");
-  clear.hidden = pickerKind === "where" || (pickerKind === "ages" ? !state.aud : state.cats.size === 0);
-
   if (pickerKind === "where") {
     const labels = selectionLabels();
     $("mineBox").hidden = state.scope !== "mine";
@@ -670,13 +667,18 @@ function renderPicker(model) {
       dismissOverlay(); // one choice: done
     });
   } else {
+    // "All types" first (ticked when nothing narrows), then A–Z with Other last.
+    // The index lists types in the scraper's match order, which means nothing here.
     const opts = [];
     for (const c of state.index?.categories ?? []) {
       const n = model.counts[c.key] || 0;
       if (n === 0 && !state.cats.has(c.key)) continue;
       opts.push({ key: c.key, label: c.label, n, on: state.cats.has(c.key) });
     }
-    renderOptions($("pickType"), "checkbox", opts, (key, on) => toggleCategory(key, on));
+    opts.sort((a, b) => (a.key === "other") - (b.key === "other") || a.label.localeCompare(b.label));
+    const total = Object.values(model.counts).reduce((a, b) => a + b, 0);
+    opts.unshift({ key: "", label: "All types", n: total, on: state.cats.size === 0 });
+    renderOptions($("pickType"), "checkbox", opts, (key, on) => (key === "" ? resetCategories() : toggleCategory(key, on)));
   }
 
   const n = model.visible.length;
@@ -1732,7 +1734,6 @@ $("chipType").addEventListener("click", (e) => openPicker("type", e.currentTarge
 $("chipArchived").addEventListener("click", () => setTab(state.tab === "archived" ? "upcoming" : "archived"));
 $("pickerBackdrop").addEventListener("click", dismissOverlay);
 $("pickerDone").addEventListener("click", dismissOverlay);
-$("pickerClear").addEventListener("click", () => (pickerKind === "ages" ? setAud("") : resetCategories()));
 $("chooseLibs").addEventListener("click", () => swapOverlay(openSettings));
 
 $("search").addEventListener("input", (e) => onSearchInput(e.target.value));
