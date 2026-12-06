@@ -5,7 +5,7 @@ import { REACHES, DEFAULT_REACH, OUTSIDE_KM, reachDef, km, nearestTract, nearbyB
 
 const LS_SEL = "le.selected"; // ["sfpl:31", ...] branch keys
 const LS_ARCHIVED = "le.archived"; // { [title]: true }
-const LS_CATS_OFF = "le.catsOff"; // [categoryKey]
+const LS_CATS = "le.cats"; // [categoryKey] shown; empty means every type
 const LS_AUD = "le.aud"; // "", "kids", "teens", "adults"
 const LS_HINT = "le.hintSeen";
 const LS_SCOPE = "le.scope"; // "mine" | "near"
@@ -47,7 +47,7 @@ const state = {
   selected: new Set(Array.isArray(savedSel) ? savedSel : []),
   firstRun: !Array.isArray(savedSel),
   archived: loadJSON(LS_ARCHIVED, {}),
-  catsOff: new Set(loadJSON(LS_CATS_OFF, [])),
+  cats: new Set(loadJSON(LS_CATS, [])),
   aud: loadJSON(LS_AUD, ""),
   tab: "upcoming",
   query: "",
@@ -68,7 +68,7 @@ const state = {
 function persistPrefs() {
   saveJSON(LS_SEL, [...state.selected]);
   saveJSON(LS_ARCHIVED, state.archived);
-  saveJSON(LS_CATS_OFF, [...state.catsOff]);
+  saveJSON(LS_CATS, [...state.cats]);
   saveJSON(LS_AUD, state.aud);
   saveJSON(LS_SCOPE, state.scope);
   saveJSON(LS_REACH, state.reach);
@@ -291,7 +291,7 @@ function buildModel() {
 
   const counts = {};
   for (const g of inTab) counts[g.cat] = (counts[g.cat] || 0) + 1;
-  const shown = (list) => list.filter((g) => !state.catsOff.has(g.cat));
+  const shown = (list) => (state.cats.size ? list.filter((g) => state.cats.has(g.cat)) : list);
   const visible = shown(inTab);
 
   if (searching && !everywhere) matchedOutside = countOutside(q, now, keys);
@@ -408,6 +408,7 @@ const ICONS = {
   calendar: [["rect", { x: 3, y: 4, width: 18, height: 18, rx: 2 }], ["line", { x1: 16, y1: 2, x2: 16, y2: 6 }], ["line", { x1: 8, y1: 2, x2: 8, y2: 6 }], ["line", { x1: 3, y1: 10, x2: 21, y2: 10 }], ["line", { x1: 12, y1: 14, x2: 12, y2: 18 }], ["line", { x1: 10, y1: 16, x2: 14, y2: 16 }]],
   external: [["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" }], ["polyline", { points: "15 3 21 3 21 9" }], ["line", { x1: 10, y1: 14, x2: 21, y2: 3 }]],
   chevron: [["polyline", { points: "6 9 12 15 18 9" }]],
+  home: [["path", { d: "M3 21h18" }], ["path", { d: "M5 21V8l7-5 7 5v13" }], ["path", { d: "M9 21v-6h6v6" }]],
   pin: [["path", { d: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" }], ["circle", { cx: 12, cy: 10, r: 2.5 }]],
 };
 
@@ -448,8 +449,8 @@ function render() {
   lastSignature = signature(model);
   renderStatus();
   renderScope();
-  renderTabs(model);
-  renderFilters(model);
+  renderChips(model);
+  if (pickerKind) renderPicker(model);
   renderList(model);
 }
 
@@ -493,25 +494,10 @@ function renderStatus() {
   textEl.textContent = parts.join(" · ");
 }
 
-function renderTabs(model) {
-  $("archCount").textContent = model.archivedCount > 0 ? `(${model.archivedCount})` : "";
-  for (const [id, name] of [["tabUpcoming", "upcoming"], ["tabArchived", "archived"]]) {
-    const on = state.tab === name;
-    const tab = $(id);
-    tab.classList.toggle("is-active", on);
-    tab.setAttribute("aria-selected", String(on));
-    tab.tabIndex = on ? 0 : -1;
-  }
-  listEl.setAttribute("aria-labelledby", state.tab === "upcoming" ? "tabUpcoming" : "tabArchived");
-}
-
-function setTab(name, focus) {
-  if (state.tab === name) return;
-  state.tab = name;
-  state.limit = PAGE;
-  render();
-  if (focus) $(name === "upcoming" ? "tabUpcoming" : "tabArchived").focus();
-}
+// ---------- filter chips ----------
+// One row of chips under search. A chip names its filter in a lighter style
+// when it isn't narrowing anything, or shows the choice ("Glen Park +1") when
+// it is. Tapping one opens the picker sheet with every option.
 
 const AUDIENCES = [
   ["", "All ages"],
@@ -520,81 +506,174 @@ const AUDIENCES = [
   ["adults", "Adults"],
 ];
 
-function renderFilters(model) {
-  const audEl = $("audience");
-  if (!audEl.childElementCount) {
-    for (const [key, label] of AUDIENCES) {
-      const b = el("button", "seg__btn", label);
-      b.type = "button";
-      b.dataset.key = key;
-      b.addEventListener("click", () => {
-        state.aud = key;
-        state.limit = PAGE;
-        persistPrefs();
-        render();
-      });
-      audEl.appendChild(b);
-    }
-  }
-  for (const b of audEl.children) {
-    const on = b.dataset.key === state.aud;
-    b.classList.toggle("is-active", on);
-    b.setAttribute("aria-pressed", String(on));
-  }
+const firstPlus = (labels) => (labels.length ? labels[0] + (labels.length > 1 ? ` +${labels.length - 1}` : "") : "");
 
-  const pillsEl = $("pills");
-  const focusedKey = document.activeElement?.closest?.("#pills") ? document.activeElement.dataset.key : null;
-  pillsEl.replaceChildren();
-  for (const def of state.index?.categories ?? []) {
-    const off = state.catsOff.has(def.key);
-    const n = model.counts[def.key] || 0;
-    // Hide empty categories unless switched off (it must stay reachable to turn back on).
-    if (n === 0 && !off) continue;
-    const btn = el("button", "pill " + (off ? "is-off" : "is-active"));
-    btn.type = "button";
-    btn.dataset.key = def.key;
-    btn.setAttribute("aria-pressed", String(!off));
-    btn.append(def.label);
-    if (n > 0) btn.append(" ", el("span", "pill__n", String(n)));
-    btn.addEventListener("click", (e) => toggleCategory(def.key, e));
-    pillsEl.appendChild(btn);
+// Whole systems by short name, otherwise branch names, in index order.
+function selectionLabels() {
+  if (!state.index) return [...state.selected];
+  const out = [];
+  for (const sys of state.index.systems) {
+    const keys = sys.branches.map((b) => branchKey(sys.id, b.id));
+    const on = sys.branches.filter((b, i) => state.selected.has(keys[i]));
+    if (on.length === 0) continue;
+    if (on.length === sys.branches.length) out.push(sys.short);
+    else out.push(...on.map((b) => b.name));
   }
-  if (state.catsOff.size > 0) {
-    const reset = el("button", "pill pill--reset", "Show all");
-    reset.type = "button";
-    reset.dataset.key = "__reset";
-    reset.addEventListener("click", resetCategories);
-    pillsEl.appendChild(reset);
-  }
-  if (focusedKey) pillsEl.querySelector(`[data-key="${CSS.escape(focusedKey)}"]`)?.focus({ preventScroll: true });
+  return out;
 }
 
-// Click toggles one category. Alt/Option-click (or long-press) shows only it.
-function toggleCategory(key, e) {
-  if (e?.altKey) {
-    soloCategory(key);
-    return;
+function catLabels() {
+  return (state.index?.categories ?? []).filter((c) => state.cats.has(c.key)).map((c) => c.label);
+}
+
+function setChip(btn, { label, set, icon, pressed }) {
+  btn.replaceChildren();
+  btn.classList.toggle("is-set", !!set);
+  if (icon) btn.append(svgIcon(icon, 15));
+  btn.append(el("span", "fchip__label", label));
+  if (pressed == null) btn.append(svgIcon("chevron", 15));
+  else btn.setAttribute("aria-pressed", String(pressed));
+}
+
+function renderChips(model) {
+  const where = $("chipWhere");
+  if (state.everywhere && state.query.trim()) {
+    setChip(where, { label: "All libraries", set: true, icon: "pin" });
+  } else if (state.scope === "near") {
+    setChip(where, { label: state.origin ? `Within ${reachDef(state.reach).label}` : "Nearby", set: !!state.origin, icon: "pin" });
+  } else {
+    const labels = selectionLabels();
+    setChip(where, { label: labels.length ? firstPlus(labels) : "Libraries", set: labels.length > 0, icon: "home" });
   }
-  if (state.catsOff.has(key)) state.catsOff.delete(key);
-  else state.catsOff.add(key);
+  where.setAttribute("aria-label", `Libraries: ${where.textContent}`);
+
+  const aud = AUDIENCES.find(([k]) => k === state.aud) ?? AUDIENCES[0];
+  setChip($("chipAges"), { label: state.aud ? aud[1] : "Ages", set: !!state.aud });
+  $("chipAges").setAttribute("aria-label", `Ages: ${aud[1]}`);
+
+  const cats = catLabels();
+  setChip($("chipType"), { label: cats.length ? firstPlus(cats) : "Type", set: cats.length > 0 });
+  $("chipType").setAttribute("aria-label", `Type: ${cats.length ? cats.join(", ") : "all types"}`);
+
+  const arch = $("chipArchived");
+  const inArch = state.tab === "archived";
+  arch.hidden = !inArch && model.archivedCount === 0;
+  setChip(arch, { label: `Archived${model.archivedCount ? ` ${model.archivedCount}` : ""}`, set: inArch, icon: "archive", pressed: inArch });
+}
+
+function setTab(name) {
+  if (state.tab === name) return;
+  state.tab = name;
+  state.limit = PAGE;
+  render();
+  window.scrollTo({ top: 0 });
+}
+
+function setAud(key) {
+  state.aud = key;
   state.limit = PAGE;
   persistPrefs();
   render();
 }
 
-function soloCategory(key) {
-  state.catsOff = new Set((state.index?.categories ?? []).map((c) => c.key).filter((k) => k !== key));
+function toggleCategory(key, on) {
+  on ? state.cats.add(key) : state.cats.delete(key);
   state.limit = PAGE;
   persistPrefs();
   render();
 }
 
 function resetCategories() {
-  state.catsOff.clear();
+  state.cats.clear();
   state.limit = PAGE;
   persistPrefs();
   render();
-  $("pills").querySelector(".pill")?.focus({ preventScroll: true });
+}
+
+// ---------- filter picker ----------
+
+let pickerKind = null; // "where" | "ages" | "type" while the sheet is open
+let pickerHideTimer = null;
+const PICKERS = {
+  where: { title: "Libraries", section: "pickWhere" },
+  ages: { title: "Ages", section: "pickAges" },
+  type: { title: "Type of event", section: "pickType" },
+};
+
+function openPicker(kind, opener) {
+  pickerKind = kind;
+  const box = $("picker");
+  clearTimeout(pickerHideTimer);
+  box.hidden = false;
+  $("pickerPanel").style.transform = "";
+  render();
+  $("pickerPanel").querySelector(".sheet__body").scrollTop = 0;
+  openOverlay(() => {
+    box.classList.remove("is-open");
+    pickerKind = null;
+    state.originOpen = false;
+    state.nearMsg = "";
+    pickerHideTimer = setTimeout(() => (box.hidden = true), reduceMotion() ? 0 : 260);
+    render();
+  }, opener);
+  requestAnimationFrame(() => {
+    box.classList.add("is-open");
+    $("pickerPanel").focus({ preventScroll: true });
+  });
+}
+
+function renderPicker(model) {
+  const def = PICKERS[pickerKind];
+  $("pickerTitle").textContent = def.title;
+  for (const d of Object.values(PICKERS)) $(d.section).hidden = d !== def;
+
+  const clear = $("pickerClear");
+  clear.hidden = pickerKind === "where" || (pickerKind === "ages" ? !state.aud : state.cats.size === 0);
+
+  if (pickerKind === "where") {
+    const labels = selectionLabels();
+    $("mineBox").hidden = state.scope !== "mine";
+    $("mineSummary").textContent = labels.length
+      ? labels.length > 8 ? `${labels.slice(0, 8).join(", ")} and ${labels.length - 8} more` : labels.join(", ")
+      : "No libraries chosen yet.";
+    $("chooseLibs").textContent = labels.length ? "Change libraries" : "Choose libraries";
+  } else if (pickerKind === "ages") {
+    renderOptions($("pickAges"), "radio", AUDIENCES.map(([key, label]) => ({ key, label, on: key === state.aud })), (key) => {
+      setAud(key);
+      dismissOverlay(); // one choice: done
+    });
+  } else {
+    const opts = [];
+    for (const c of state.index?.categories ?? []) {
+      const n = model.counts[c.key] || 0;
+      if (n === 0 && !state.cats.has(c.key)) continue;
+      opts.push({ key: c.key, label: c.label, n, on: state.cats.has(c.key) });
+    }
+    renderOptions($("pickType"), "checkbox", opts, (key, on) => toggleCategory(key, on));
+  }
+
+  const n = model.visible.length;
+  const ready = pickerKind !== "where" || state.scope === "mine" || state.nearStatus === "ready";
+  $("pickerDone").textContent = ready && (state.systems.size > 0) ? `Show ${n.toLocaleString()} ${n === 1 ? "event" : "events"}` : "Done";
+}
+
+// Rebuilt on every render; keeps focus on the option that was just changed.
+function renderOptions(box, type, opts, onChange) {
+  const focusedKey = box.contains(document.activeElement) ? document.activeElement.value : null;
+  for (const n of [...box.children]) if (n.tagName !== "LEGEND") n.remove();
+  for (const o of opts) {
+    const lab = el("label", "opt");
+    const input = el("input");
+    input.type = type;
+    input.name = box.id;
+    input.value = o.key;
+    input.checked = o.on;
+    input.addEventListener("change", () => onChange(o.key, input.checked));
+    lab.append(input, el("span", "opt__label", o.label));
+    if (o.n != null) lab.append(el("span", "opt__n", String(o.n)));
+    box.appendChild(lab);
+  }
+  if (focusedKey != null) [...box.querySelectorAll("input")].find((i) => i.value === focusedKey)?.focus({ preventScroll: true });
 }
 
 let moreObserver = null;
@@ -705,7 +784,7 @@ function setEverywhere(on) {
 function emptyListState(model) {
   const q = state.query.trim();
   if (q) {
-    const extra = model.hidden > 0 ? ` ${model.hidden} more hidden by category filters.` : "";
+    const extra = model.hidden > 0 ? ` ${model.hidden} more hidden by the Type filter.` : "";
     if (!state.everywhere && model.matchedOutside !== 0) {
       const more = model.matchedOutside > 0 ? `${model.matchedOutside} ${model.matchedOutside === 1 ? "match" : "matches"} at other Bay Area libraries.` : "Other Bay Area libraries may have some.";
       return emptyState({ icon: "🔎", title: `Nothing for “${q}” ${state.scope === "near" ? "nearby" : "at your libraries"}`, text: more + extra, action: ["Search all libraries", () => setEverywhere(true)] });
@@ -713,7 +792,7 @@ function emptyListState(model) {
     return emptyState({ icon: "🔎", title: `No matches for “${q}”`, text: `Try fewer or different words.${extra}`, action: ["Clear search", clearSearch] });
   }
   if (model.hidden > 0) {
-    return emptyState({ icon: "🗂️", title: "Everything is filtered out", text: `${model.hidden} ${model.hidden === 1 ? "event is" : "events are"} hidden by category filters.`, action: ["Show all categories", resetCategories] });
+    return emptyState({ icon: "🗂️", title: "Nothing of this type", text: `${model.hidden} other ${model.hidden === 1 ? "event is" : "events are"} hidden by the Type filter.`, action: ["Show all types", resetCategories] });
   }
   if (state.tab === "archived") {
     return emptyState({ icon: "📥", title: "Nothing archived", text: "Archive events you’re not interested in and they’ll wait here." });
@@ -752,7 +831,7 @@ function hintBanner() {
   if (loadJSON(LS_HINT, false)) return null;
   const touch = matchMedia("(hover: none)").matches;
   const box = el("div", "hint");
-  box.append(el("span", "", (touch ? "Swipe a card left to archive events you’re not interested in." : "Use a card’s archive button — or swipe it — to hide events you’re not interested in.") + " Tap 🏛 to choose libraries across the Bay Area."));
+  box.append(el("span", "", (touch ? "Swipe a card left to archive events you’re not interested in." : "Use a card’s archive button — or swipe it — to hide events you’re not interested in.") + " Tap the first filter to choose libraries across the Bay Area."));
   const ok = el("button", "btn btn--ghost btn--sm", "Got it");
   ok.type = "button";
   ok.addEventListener("click", () => {
@@ -966,7 +1045,8 @@ let activeOverlay = null;
 
 function openOverlay(teardown, opener) {
   activeOverlay = { teardown, opener };
-  history.pushState({ overlay: true }, "");
+  // A replacing overlay (see swapOverlay) reuses the entry already pushed.
+  if (!history.state?.overlay) history.pushState({ overlay: true }, "");
   $("app").inert = true;
   document.documentElement.classList.add("is-locked");
 }
@@ -979,6 +1059,17 @@ function popOverlay() {
   document.documentElement.classList.remove("is-locked");
   teardown();
   if (opener?.isConnected) opener.focus({ preventScroll: true });
+}
+
+// Close the open overlay and open another in its place, without a history
+// step in between: back then closes the new one.
+function swapOverlay(openNext) {
+  if (activeOverlay) {
+    const { teardown } = activeOverlay;
+    activeOverlay = null;
+    teardown();
+  }
+  openNext();
 }
 
 function dismissOverlay() {
@@ -1113,10 +1204,10 @@ function instanceRow(inst, multiSystem) {
   return li;
 }
 
-function attachSheetDrag() {
-  const grip = $("sheetGrip");
-  const panel = $("sheetPanel");
-  const backdrop = $("sheetBackdrop");
+function attachSheetDrag(prefix) {
+  const grip = $(prefix + "Grip");
+  const panel = $(prefix + "Panel");
+  const backdrop = $(prefix + "Backdrop");
   let y0 = 0, dy = 0, t0 = 0, pid = null, dragging = false;
 
   grip.addEventListener("pointerdown", (e) => {
@@ -1193,7 +1284,7 @@ function openSettings() {
     state.limit = PAGE;
     render();
     if (changed) refresh(); // fetches only systems not already loaded
-  }, $("settingsBtn"));
+  }, $("chipWhere"));
   panel.focus({ preventScroll: true });
 }
 
@@ -1463,7 +1554,7 @@ function widerReach() {
 function nearEmptyState() {
   const zipAction = ["Type a ZIP code", () => {
     state.originOpen = true;
-    renderScope();
+    openPicker("where");
     $("zipInput").focus();
   }];
   if (!state.origin && state.nearStatus !== "locating") {
@@ -1525,7 +1616,10 @@ function renderScope(keepFocus) {
       btn.append(" ", el("span", "pill__n", String(n)));
       btn.title = `${n} ${n === 1 ? "library" : "libraries"} within ${r.label}`;
     }
-    btn.addEventListener("click", () => setReach(r.key));
+    btn.addEventListener("click", () => {
+      setReach(r.key);
+      if (pickerKind === "where") dismissOverlay(); // one choice: done
+    });
     pills.appendChild(btn);
   }
 }
@@ -1562,7 +1656,6 @@ $("statusRetry").addEventListener("click", () => {
   state.failed.clear();
   refresh();
 });
-$("settingsBtn").addEventListener("click", openSettings);
 $("settingsDone").addEventListener("click", dismissOverlay);
 $("settingsSearch").addEventListener("input", renderSettings);
 $("selectAll").addEventListener("click", () => setAllVisible(true));
@@ -1583,14 +1676,14 @@ $("zipInput").addEventListener("keydown", (e) => {
   }
 });
 
-$("tabUpcoming").addEventListener("click", () => setTab("upcoming"));
-$("tabArchived").addEventListener("click", () => setTab("archived"));
-$("tabs").addEventListener("keydown", (e) => {
-  if (["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) {
-    e.preventDefault();
-    setTab(e.key === "ArrowLeft" || e.key === "Home" ? "upcoming" : "archived", true);
-  }
-});
+$("chipWhere").addEventListener("click", (e) => openPicker("where", e.currentTarget));
+$("chipAges").addEventListener("click", (e) => openPicker("ages", e.currentTarget));
+$("chipType").addEventListener("click", (e) => openPicker("type", e.currentTarget));
+$("chipArchived").addEventListener("click", () => setTab(state.tab === "archived" ? "upcoming" : "archived"));
+$("pickerBackdrop").addEventListener("click", dismissOverlay);
+$("pickerDone").addEventListener("click", dismissOverlay);
+$("pickerClear").addEventListener("click", () => (pickerKind === "ages" ? setAud("") : resetCategories()));
+$("chooseLibs").addEventListener("click", () => swapOverlay(openSettings));
 
 $("search").addEventListener("input", (e) => onSearchInput(e.target.value));
 $("search").addEventListener("keydown", (e) => {
@@ -1607,7 +1700,8 @@ $("sheetArchive").addEventListener("click", () => {
   dismissOverlay();
   setTimeout(() => toggleArchive(title), 120);
 });
-attachSheetDrag();
+attachSheetDrag("sheet");
+attachSheetDrag("picker");
 
 new ResizeObserver(() => {
   document.documentElement.style.setProperty("--topbar-h", $("topbar").offsetHeight + "px");
@@ -1631,6 +1725,11 @@ setInterval(() => {
   }
 }, 60 * 1000);
 setInterval(() => document.visibilityState === "visible" && refresh(), CHECK_MS);
+
+// A reload keeps history.state; an overlay entry left from before would make
+// the next overlay skip its push, and closing it would leave the page.
+if (history.state?.overlay) history.replaceState(null, "");
+localStorage.removeItem("le.catsOff"); // replaced by le.cats
 
 // Deep link: /?q=chess searches on load.
 const initialQ = new URLSearchParams(location.search).get("q");

@@ -91,18 +91,9 @@ ul { list-style: none; }
 .iconbtn.is-spinning svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------- controls: tabs, search, pills ---------- */
+/* ---------- controls: search, pills ---------- */
 .controls { max-width: 720px; margin: 0 auto; padding: 10px 16px 6px; }
 
-.tabs { display: flex; gap: 4px; }
-.tab {
-  padding: 9px 16px; border-radius: 999px;
-  font-size: .92rem; font-weight: 600; color: var(--text-dim);
-  transition: background .15s, color .15s;
-}
-.tab:hover { color: var(--text); }
-.tab.is-active { background: var(--text); color: var(--bg); }
-.tab__count { font-weight: 400; opacity: .7; }
 
 .search { position: relative; }
 .settings__tools .search { margin-top: 10px; }
@@ -136,10 +127,7 @@ ul { list-style: none; }
 }
 .pill:hover { color: var(--text); }
 .pill.is-active { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.is-off { opacity: .55; text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); }
 .pill__n { font-weight: 500; font-variant-numeric: tabular-nums; opacity: .75; }
-.pill--reset { background: none; border-style: dashed; color: var(--text-dim); }
-.pill--reset:hover { color: var(--text); border-color: var(--text-dim); }
 
 /* ---------- list ---------- */
 .list { max-width: 720px; margin: 0 auto; padding: 4px 16px calc(88px + var(--sab)); }
@@ -425,7 +413,6 @@ ul { list-style: none; }
 }
 
 /* ---------- library-events additions ---------- */
-.controls__row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding-top: 10px; }
 .seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg__btn {
   border: 0; background: none; color: var(--text-dim); font: inherit; font-size: .84rem; font-weight: 600;
@@ -489,3 +476,46 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 .inst__dist { color: var(--accent); font-weight: 600; }
 .settings__note a { color: inherit; }
 .settings__note + .settings__note { margin-top: -16px; }
+
+/* ---------- filter chips + picker ---------- */
+.fbar {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 -16px; padding: 10px 16px 4px;
+}
+.fbar::-webkit-scrollbar { display: none; }
+.fchip {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 36px; padding: 0 10px 0 13px; border-radius: 999px;
+  font-size: .86rem; font-weight: 600; color: var(--text-dim);
+  background: var(--surface); border: 1px solid var(--line);
+  transition: background .15s, color .15s, border-color .15s;
+}
+.fchip:hover { color: var(--text); border-color: var(--text-dim); }
+.fchip > svg:last-child { opacity: .7; }
+.fchip[aria-pressed] { padding-right: 13px; }
+.fchip.is-set { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.fchip__label { max-width: 15em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.picker__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 6px; }
+.picker__head h2 { font-size: 1.2rem; letter-spacing: -.01em; }
+.picker__clear { font-size: .9rem; padding: 8px 0; }
+.picker .sheet__body { padding-bottom: 12px; }
+.picker .scope { padding-top: 2px; }
+.picker__sub { margin: 18px 0 8px; }
+.picker .pills--reach { flex-wrap: wrap; overflow: visible; padding-top: 0; }
+.picker .pills--reach .pill { min-height: 40px; font-size: .88rem; }
+.picker__done { width: 100%; max-width: 420px; }
+.mine { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 14px; }
+.mine__list { font-size: .94rem; color: var(--text-dim); }
+
+.optlist { border: 0; display: flex; flex-direction: column; }
+.opt {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 50px; padding: 4px 2px;
+  border-top: 1px solid var(--line);
+  font-size: 1rem; cursor: pointer;
+}
+.optlist legend + .opt { border-top: 0; }
+.opt input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.opt__label { flex: 1; }
+.opt__n { color: var(--text-dim); font-size: .86rem; font-variant-numeric: tabular-nums; }
