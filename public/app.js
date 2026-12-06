@@ -504,8 +504,11 @@ function renderStatus() {
   if (!navigator.onLine) parts.push("Offline");
   let shown = [...wantedSystems()].map((id) => state.systems.get(id)).filter(Boolean);
   if (!shown.length) shown = [...state.systems.values()]; // e.g. Nearby before a location is set
-  const oldest = Math.min(...shown.map((s) => Date.parse(s.file.fetchedAt)));
-  if (Number.isFinite(oldest)) parts.push(`Updated ${agoText(oldest)}`);
+  // The latest refresh, not the oldest library: one library that failed to
+  // update is reported separately as "N out of date", so it shouldn't make
+  // the whole page look stale.
+  const latest = Math.max(...shown.map((s) => Date.parse(s.file.fetchedAt)));
+  if (Number.isFinite(latest)) parts.push(`Updated ${agoText(latest)}`);
 
   const stale = [...wantedSystems()].map((id) => state.index?.systems.find((s) => s.id === id)).filter((s) => s?.stale);
   const bad = [...state.failed].filter((id) => wantedSystems().has(id));

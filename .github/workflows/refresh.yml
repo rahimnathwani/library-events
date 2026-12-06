@@ -5,7 +5,7 @@ name: Refresh and deploy
 # connected to Git, because a Git-triggered build would ship without data.
 on:
   schedule:
-    - cron: "17 */3 * * *" # every 3 hours (UTC)
+    - cron: "17 */2 * * *" # every 2 hours (UTC); GitHub may delay or skip runs
   workflow_dispatch:
     inputs:
       only:

@@ -29,7 +29,7 @@ Upcoming public library events across the SF Bay Area in one searchable, mobile-
 
 ```mermaid
 graph TB
-  subgraph Actions[GitHub Actions every 3 hours]
+  subgraph Actions[GitHub Actions every 2 hours]
     P[Previous data from live site] --> A[Scraper]
     A --> B[Index file]
     A --> C[One file per system]
@@ -45,7 +45,7 @@ graph TB
 ```
 
 - **Static data, not live scraping.** `cmd/scrape` writes one JSON file per system plus `index.json` (systems, branches, counts, categories). The site is plain static files, so it fits any free tier, and the browser never waits on a slow library website.
-- **Freshness.** `.github/workflows/refresh.yml` runs every 3 hours, on every push to `main`, and on demand (Actions → Refresh and deploy → Run workflow, optionally with `only: sfpl`). It deploys with `vercel deploy --prod`. The Vercel project is **not** connected to Git: a Git build would ship without data.
+- **Freshness.** `.github/workflows/refresh.yml` runs every 2 hours (GitHub's scheduler is best effort and sometimes skips runs), on every push to `main`, and on demand (Actions → Refresh and deploy → Run workflow, optionally with `only: sfpl`). It deploys with `vercel deploy --prod`. The Vercel project is **not** connected to Git: a Git build would ship without data.
 - **Resilience.** Each run starts from the live site's current data (`-prev`). A system whose scrape fails, or whose event count drops by more than 75%, keeps its previous file, and `index.json` flags it stale. The app shows "N out of date" with the error on hover.
 - **SFPL descriptions** need one page fetch per event. They are reused from the previous run by URL and by (title, branch), so a run fetches only new events: about 1,000 pages on a cold start and a few dozen afterwards. Pages with an empty body fall back to their topic blurbs ("Storytime for Families: Books, songs…").
 - **Descriptions are interned**: each file has one `descs` array, and events point into it (`"d": 12`). Recurring programs repeat the same text dozens of times.
