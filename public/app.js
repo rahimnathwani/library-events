@@ -94,9 +94,20 @@ function scopeKeys() {
 
 const systemsOf = (keys) => new Set([...keys].map(systemOf));
 
+// Nearby with no usable starting point: a search can't be limited to "nearby",
+// so it reaches every library instead of showing "Where are you?".
+function nearUnset() {
+  return state.scope === "near" && (!state.origin || ["outside", "denied", "error"].includes(state.nearStatus));
+}
+
+// A search that covers every library: asked for, or forced by nearUnset().
+function searchingAll() {
+  return !!state.query.trim() && (state.everywhere || nearUnset());
+}
+
 // Systems whose events are needed for the current view.
 function wantedSystems() {
-  if (state.everywhere && state.query.trim()) return new Set(state.index?.systems.map((s) => s.id) ?? []);
+  if (searchingAll()) return new Set(state.index?.systems.map((s) => s.id) ?? []);
   return systemsOf(scopeKeys());
 }
 
@@ -238,13 +249,15 @@ function buildModel() {
   const now = Date.now();
   const q = parseQuery(state.query);
   const searching = !q.empty;
-  const everywhere = searching && state.everywhere;
+  const everywhere = searchingAll();
   const byTitle = new Map();
   let matchedOutside = 0;
   const keys = scopeKeys();
   const scopeSys = systemsOf(keys);
   const near = state.scope === "near" && state.nearby;
   const reach = reachDef(state.reach);
+  const audTitles = Object.fromEntries(AUDIENCES.map(([k]) => [k, new Set()]));
+  const audCat = new Map();
 
   for (const [id, sys] of state.systems) {
     const inScope = everywhere || scopeSys.has(id);
@@ -253,6 +266,10 @@ function buildModel() {
       if (e.endMs < now) continue;
       if (!everywhere && !keys.has(e.key)) continue;
       if (searching && !matches(e.hay, q)) continue;
+      // Titles per age group, for the counts in the Ages picker. An event
+      // with no audience listed counts for every group, as in the filter.
+      if (!audCat.has(e.title)) audCat.set(e.title, e.cat);
+      for (const [k] of AUDIENCES) if (!k || !e.aud || e.aud.includes(k)) audTitles[k].add(e.title);
       if (state.aud && e.aud && !e.aud.includes(state.aud)) continue;
       let g = byTitle.get(e.title);
       if (!g) byTitle.set(e.title, (g = { title: e.title, instances: [] }));
@@ -296,12 +313,17 @@ function buildModel() {
 
   if (searching && !everywhere) matchedOutside = countOutside(q, now, keys);
 
+  const inView = (t) => (state.tab === "archived") === !!state.archived[t] && (!state.cats.size || state.cats.has(audCat.get(t)));
+  const audCounts = {};
+  for (const [k, titles] of Object.entries(audTitles)) audCounts[k] = [...titles].filter(inView).length;
+
   return {
     q,
     visible,
     hidden: inTab.length - visible.length,
     archivedCount: shown(archived).length,
     counts,
+    audCounts,
     matchedOutside,
     multiSystem: new Set(visible.flatMap((g) => [...g.systems])).size > 1 || scopeSys.size > 1,
   };
@@ -353,10 +375,11 @@ function dayLabel(ms) {
 function clockParts(ms) {
   const parts = fmtClock.formatToParts(ms);
   const get = (t) => parts.find((p) => p.type === t)?.value ?? "";
-  return { hm: `${get("hour")}:${get("minute")}`, period: get("dayPeriod").toUpperCase() };
+  const min = get("minute");
+  return { hm: min === "00" ? get("hour") : `${get("hour")}:${min}`, period: get("dayPeriod").toUpperCase() };
 }
 
-// "10:30–11:15 AM", "11:30 AM–12:30 PM", or "10:30 AM".
+// "10:30–11:15 AM", "11:30 AM–12:30 PM", "10 AM–12 PM", or "10:30 AM".
 function timeRange(e) {
   const s = clockParts(e.startMs);
   if (!e.end) return `${s.hm} ${s.period}`;
@@ -467,8 +490,11 @@ function renderStatus() {
     return;
   }
   if (state.scope === "near" && state.nearStatus !== "ready") {
-    textEl.textContent = { locating: "Finding your location…", loading: "Loading travel times…" }[state.nearStatus] ?? "Nearby";
-    return;
+    const busy = { locating: "Finding your location…", loading: "Loading travel times…" }[state.nearStatus];
+    if (busy) {
+      textEl.textContent = busy;
+      return;
+    }
   }
   if (state.scope === "mine" && state.selected.size === 0 && !state.everywhere) {
     textEl.textContent = "No libraries selected";
@@ -476,7 +502,8 @@ function renderStatus() {
   }
   const parts = [];
   if (!navigator.onLine) parts.push("Offline");
-  const shown = [...wantedSystems()].map((id) => state.systems.get(id)).filter(Boolean);
+  let shown = [...wantedSystems()].map((id) => state.systems.get(id)).filter(Boolean);
+  if (!shown.length) shown = [...state.systems.values()]; // e.g. Nearby before a location is set
   const oldest = Math.min(...shown.map((s) => Date.parse(s.file.fetchedAt)));
   if (Number.isFinite(oldest)) parts.push(`Updated ${agoText(oldest)}`);
 
@@ -537,7 +564,7 @@ function setChip(btn, { label, set, icon, pressed }) {
 
 function renderChips(model) {
   const where = $("chipWhere");
-  if (state.everywhere && state.query.trim()) {
+  if (searchingAll()) {
     setChip(where, { label: "All libraries", set: true, icon: "pin" });
   } else if (state.scope === "near") {
     setChip(where, { label: state.origin ? `Within ${reachDef(state.reach).label}` : "Nearby", set: !!state.origin, icon: "pin" });
@@ -638,7 +665,7 @@ function renderPicker(model) {
       : "No libraries chosen yet.";
     $("chooseLibs").textContent = labels.length ? "Change libraries" : "Choose libraries";
   } else if (pickerKind === "ages") {
-    renderOptions($("pickAges"), "radio", AUDIENCES.map(([key, label]) => ({ key, label, on: key === state.aud })), (key) => {
+    renderOptions($("pickAges"), "radio", AUDIENCES.map(([key, label]) => ({ key, label, n: model.audCounts[key] ?? 0, on: key === state.aud })), (key) => {
       setAud(key);
       dismissOverlay(); // one choice: done
     });
@@ -682,15 +709,15 @@ function renderList(model) {
   moreObserver?.disconnect();
   listEl.replaceChildren();
 
-  const searchingAll = state.everywhere && state.query.trim();
-  if (state.scope === "near" && !searchingAll) {
+  const all = searchingAll();
+  if (state.scope === "near" && !all) {
     const e = nearEmptyState();
     if (e) {
       listEl.appendChild(e);
       return;
     }
   }
-  if (state.scope === "mine" && state.selected.size === 0 && !searchingAll) {
+  if (state.scope === "mine" && state.selected.size === 0 && !all) {
     listEl.appendChild(emptyState({ icon: "🏛️", title: "No libraries selected", text: "Pick the branches you care about to see their events.", action: ["Choose libraries", openSettings] }));
     return;
   }
@@ -757,9 +784,19 @@ function searchBanner(model) {
   if (model.q.empty) return null;
   const box = el("div", "searchinfo");
   const n = model.visible.length;
-  const where = state.everywhere ? "across all Bay Area libraries" : state.scope === "near" ? `within ${reachDef(state.reach).label}` : "in your libraries";
+  const all = searchingAll();
+  const where = all ? "across all Bay Area libraries" : state.scope === "near" ? `within ${reachDef(state.reach).label}` : "in your libraries";
   box.append(el("span", "", `${n} ${n === 1 ? "event" : "events"} ${where}`));
-  if (state.everywhere) {
+  if (all && !state.everywhere) {
+    // Forced by a missing location: offer to set one instead.
+    const b = el("button", "linkbtn", "Set your location");
+    b.type = "button";
+    b.addEventListener("click", (ev) => {
+      state.originOpen = true;
+      openPicker("where", ev.currentTarget);
+    });
+    box.append(" · ", b);
+  } else if (all) {
     const b = el("button", "linkbtn", state.scope === "near" ? "Only nearby" : "Only my libraries");
     b.type = "button";
     b.addEventListener("click", () => setEverywhere(false));
@@ -785,7 +822,7 @@ function emptyListState(model) {
   const q = state.query.trim();
   if (q) {
     const extra = model.hidden > 0 ? ` ${model.hidden} more hidden by the Type filter.` : "";
-    if (!state.everywhere && model.matchedOutside !== 0) {
+    if (!searchingAll() && model.matchedOutside !== 0) {
       const more = model.matchedOutside > 0 ? `${model.matchedOutside} ${model.matchedOutside === 1 ? "match" : "matches"} at other Bay Area libraries.` : "Other Bay Area libraries may have some.";
       return emptyState({ icon: "🔎", title: `Nothing for “${q}” ${state.scope === "near" ? "nearby" : "at your libraries"}`, text: more + extra, action: ["Search all libraries", () => setEverywhere(true)] });
     }
@@ -831,7 +868,10 @@ function hintBanner() {
   if (loadJSON(LS_HINT, false)) return null;
   const touch = matchMedia("(hover: none)").matches;
   const box = el("div", "hint");
-  box.append(el("span", "", (touch ? "Swipe a card left to archive events you’re not interested in." : "Use a card’s archive button — or swipe it — to hide events you’re not interested in.") + " Tap the first filter to choose libraries across the Bay Area."));
+  const chip = $("chipWhere").textContent.trim() || "Libraries";
+  const text = el("span", "", `${touch ? "Swipe a card left to hide it." : "Use a card’s archive button, or swipe it, to hide it."} Tap `);
+  text.append(el("span", "nowrap", `“${chip}”`), " to change libraries.");
+  box.append(text);
   const ok = el("button", "btn btn--ghost btn--sm", "Got it");
   ok.type = "button";
   ok.addEventListener("click", () => {
@@ -893,9 +933,18 @@ function card(group, model) {
   const meta = el("div", "card__meta");
   if (group.live && group.status !== "cancelled") meta.append(el("span", "badge badge--live", "Happening now"));
   if (group.dist) meta.append(el("span", "chip chip--dist", group.dist));
-  for (const p of group.places.slice(0, 2)) meta.append(el("span", "chip", placeLabel(p, model.multiSystem)));
-  if (group.places.length > 2) meta.append(el("span", "chip chip--more", `+${group.places.length - 2}`));
-  if (group.instances.length > 1) meta.append(el("span", "card__dates", `${group.instances.length} dates`));
+  // One muted line: "Ingleside, Merced +20 · 199 dates". The text ellipsizes;
+  // the "+N" and date count never wrap away from it.
+  // All in one system: name it once ("Merced, Sunset +1 · SFPL"), not per place.
+  const oneSys = group.systems.size === 1 ? [...group.systems][0] : null;
+  const names = group.places.slice(0, 2).map((p) => (oneSys ? p.branchName : placeLabel(p, model.multiSystem))).join(", ");
+  const where = el("span", "card__where");
+  where.append(el("span", "card__places", names));
+  let tail = group.places.length > 2 ? ` +${group.places.length - 2}` : "";
+  if (oneSys && model.multiSystem) tail += ` · ${state.systems.get(oneSys)?.short ?? oneSys}`;
+  if (group.instances.length > 1) tail += ` · ${group.instances.length} dates`;
+  if (tail) where.append(el("span", "card__count", tail));
+  meta.append(where);
   main.append(top);
   const sn = snippetEl(group, model.q);
   if (sn) main.append(sn);
@@ -1635,6 +1684,7 @@ function onSearchInput(value) {
     if (!value.trim()) state.everywhere = false;
     render();
     window.scrollTo({ top: 0 });
+    if ([...wantedSystems()].some((id) => !state.systems.has(id))) refresh();
   }, 120);
 }
 

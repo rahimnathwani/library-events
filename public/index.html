@@ -110,8 +110,10 @@
           <div class="origin" id="originPanel" hidden>
             <button class="btn btn--primary btn--sm" id="useLocation" type="button">Use my location</button>
             <span class="origin__or">or</span>
-            <input class="origin__zip" id="zipInput" type="text" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code" autocomplete="postal-code" enterkeyhint="go">
-            <button class="btn btn--ghost btn--sm" id="zipGo" type="button">Go</button>
+            <span class="origin__zipgo">
+              <input class="origin__zip" id="zipInput" type="text" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code" autocomplete="postal-code" enterkeyhint="go">
+              <button class="btn btn--ghost btn--sm" id="zipGo" type="button">Go</button>
+            </span>
             <p class="origin__msg" id="originMsg" role="status"></p>
           </div>
           <h3 class="sheet__sub picker__sub">How far</h3>
